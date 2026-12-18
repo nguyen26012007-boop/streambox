@@ -1,9 +1,9 @@
 import SwiftUI
 
 struct AdminView: View {
-    enum SectionTab: String, CaseIterable {
-        case movies = "Quản lý phim"
-        case accounts = "Tài khoản"
+    enum SectionTab {
+        case movies
+        case accounts
     }
 
     struct MovieSheetItem: Identifiable {
@@ -28,40 +28,42 @@ struct AdminView: View {
     }
 
     var body: some View {
+        let l10n = store.l10n
         VStack(spacing: 0) {
-            Picker("Quản trị", selection: $selectedTab) {
-                Text("Phim (\(store.movies.count))").tag(SectionTab.movies)
+            Picker("", selection: $selectedTab) {
+                Text("\(l10n.manageMovies) (\(store.movies.count))").tag(SectionTab.movies)
                 Text(store.pendingAccounts.isEmpty
-                     ? "Tài khoản (\(store.accounts.count))"
-                     : "Tài khoản (\(store.pendingAccounts.count) chờ)").tag(SectionTab.accounts)
+                     ? "\(l10n.manageAccounts) (\(store.accounts.count))"
+                     : "\(l10n.manageAccounts) (\(store.pendingAccounts.count)!)").tag(SectionTab.accounts)
             }
             .pickerStyle(.segmented)
             .padding()
 
             if selectedTab == .movies {
-                moviesManagementView
+                moviesManagementView(l10n)
             } else {
-                accountsManagementView
+                accountsManagementView(l10n)
             }
         }
-        .background(Color.sbBackground.ignoresSafeArea())
-        .navigationTitle("Quản trị Admin")
+        .background(Color.lcBackground.ignoresSafeArea())
+        .navigationTitle(l10n.adminPanel)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 if selectedTab == .movies {
                     Button {
                         movieSheet = MovieSheetItem(movie: nil)
                     } label: {
-                        Label("Đăng phim", systemImage: "plus.circle.fill")
+                        Image(systemName: "plus.circle.fill")
                     }
-                    .tint(.sbRed)
+                    .tint(.lcRed)
                 } else {
                     Button {
                         showCreateAdmin = true
                     } label: {
-                        Label("Thêm Admin", systemImage: "person.badge.plus")
+                        Image(systemName: "person.badge.plus")
                     }
-                    .tint(.sbRed)
+                    .tint(.lcRed)
                 }
             }
         }
@@ -71,21 +73,23 @@ struct AdminView: View {
         .sheet(isPresented: $showCreateAdmin) {
             CreateAdminSheet()
         }
-        .alert("Xóa phim?", isPresented: Binding(
+        .alert(l10n.confirmDeleteMovie, isPresented: Binding(
             get: { movieToDelete != nil },
             set: { if !$0 { movieToDelete = nil } }
         )) {
-            Button("Hủy", role: .cancel) { movieToDelete = nil }
-            Button("Xóa", role: .destructive) {
+            Button(l10n.cancel, role: .cancel) { movieToDelete = nil }
+            Button(l10n.delete, role: .destructive) {
                 if let m = movieToDelete {
                     store.deleteMovie(m.id)
                 }
                 movieToDelete = nil
             }
         } message: {
-            Text("Bạn có chắc muốn xóa '\(movieToDelete?.title ?? "")'? Thao tác này không thể hoàn tác.")
+            Text(store.language == .vi
+                 ? "Bạn có chắc muốn xóa '\(movieToDelete?.title ?? "")'?"
+                 : "Are you sure you want to delete '\(movieToDelete?.title ?? "")'?")
         }
-        .alert("Thông báo", isPresented: Binding(
+        .alert(l10n.notifications, isPresented: Binding(
             get: { accountErrorMessage != nil },
             set: { if !$0 { accountErrorMessage = nil } }
         )) {
@@ -97,7 +101,7 @@ struct AdminView: View {
 
     // MARK: - Quản lý phim
 
-    private var moviesManagementView: some View {
+    private func moviesManagementView(_ l10n: L10n) -> some View {
         List {
             Section {
                 Button {
@@ -105,82 +109,77 @@ struct AdminView: View {
                 } label: {
                     HStack {
                         Image(systemName: "plus.circle.fill")
-                            .foregroundColor(.sbRed)
-                        Text("Đăng phim mới (Phim dài hoặc Phim tập)")
+                            .foregroundColor(.lcRed)
+                        Text(l10n.postNewMovie)
                             .font(.headline)
                             .foregroundColor(.white)
                     }
                 }
             }
-            .listRowBackground(Color.sbSurface)
+            .listRowBackground(Color.lcSurface)
 
             Section {
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundColor(.secondary)
-                    TextField("Lọc nhanh tên phim, thể loại...", text: $movieSearch)
+                    TextField(l10n.filterMoviesPlaceholder, text: $movieSearch)
                 }
             }
-            .listRowBackground(Color.sbSurface)
+            .listRowBackground(Color.lcSurface)
 
-            Section("Danh sách phim (\(filteredMovies.count))") {
-                if filteredMovies.isEmpty {
-                    Text("Chưa có phim nào phù hợp.")
-                        .foregroundColor(.secondary)
-                } else {
-                    ForEach(filteredMovies) { movie in
-                        HStack(spacing: 12) {
-                            PosterView(movie: movie, width: 54, showBadge: false)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(movie.title)
-                                    .font(.headline)
-                                    .lineLimit(1)
-                                HStack(spacing: 6) {
-                                    Text(movie.type.shortBadge)
-                                        .font(.caption2.bold())
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background((movie.type == .series ? Color.purple : Color.blue).opacity(0.3))
-                                        .foregroundColor(movie.type == .series ? .purple : .cyan)
-                                        .cornerRadius(4)
-                                    Text("\(String(movie.year)) • \(movie.infoSummary)")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
-                                }
-                                Text(movie.genre)
-                                    .font(.caption2)
+            Section("\(l10n.manageMovies) (\(filteredMovies.count))") {
+                ForEach(filteredMovies) { movie in
+                    HStack(spacing: 12) {
+                        PosterView(movie: movie, width: 52, heightRatio: 1.45, showBadges: false)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(movie.title)
+                                .font(.headline)
+                                .lineLimit(1)
+                            HStack(spacing: 6) {
+                                Text(movie.type == .series ? l10n.seriesBadge : l10n.singleBadge)
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background((movie.type == .series ? Color.purple : Color.blue).opacity(0.3))
+                                    .foregroundColor(movie.type == .series ? .purple : .cyan)
+                                    .cornerRadius(4)
+                                Text("\(String(movie.year)) • \(movie.infoSummary(l10n))")
+                                    .font(.caption)
                                     .foregroundColor(.secondary)
                             }
-                            Spacer()
-                            Button {
-                                movieSheet = MovieSheetItem(movie: movie)
-                            } label: {
-                                Image(systemName: "pencil.circle.fill")
-                                    .font(.title2)
-                                    .foregroundColor(.white)
-                            }
-                            .buttonStyle(.borderless)
-
-                            Button {
-                                movieToDelete = movie
-                            } label: {
-                                Image(systemName: "trash.circle.fill")
-                                    .font(.title2)
-                                    .foregroundColor(.sbRed)
-                            }
-                            .buttonStyle(.borderless)
+                            Text(movie.genre)
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
                         }
-                        .padding(.vertical, 4)
+                        Spacer()
+                        Button {
+                            movieSheet = MovieSheetItem(movie: movie)
+                        } label: {
+                            Image(systemName: "pencil.circle.fill")
+                                .font(.title2)
+                                .foregroundColor(.white)
+                        }
+                        .buttonStyle(.borderless)
+
+                        Button {
+                            movieToDelete = movie
+                        } label: {
+                            Image(systemName: "trash.circle.fill")
+                                .font(.title2)
+                                .foregroundColor(.lcRed)
+                        }
+                        .buttonStyle(.borderless)
                     }
+                    .padding(.vertical, 3)
                 }
             }
-            .listRowBackground(Color.sbSurface)
+            .listRowBackground(Color.lcSurface)
         }
         .scrollContentBackground(.hidden)
     }
 
     // MARK: - Quản lý tài khoản
 
-    private var accountsManagementView: some View {
+    private func accountsManagementView(_ l10n: L10n) -> some View {
         List {
             Section {
                 Button {
@@ -188,18 +187,18 @@ struct AdminView: View {
                 } label: {
                     HStack {
                         Image(systemName: "person.badge.shield.checkmark.fill")
-                            .foregroundColor(.sbRed)
-                        Text("Tạo thêm tài khoản Admin")
+                            .foregroundColor(.lcRed)
+                        Text(l10n.createAdminBtn)
                             .font(.headline)
                             .foregroundColor(.white)
                     }
                 }
             }
-            .listRowBackground(Color.sbSurface)
+            .listRowBackground(Color.lcSurface)
 
-            Section("Chờ Admin duyệt (\(store.pendingAccounts.count))") {
+            Section("\(l10n.pendingApproval) (\(store.pendingAccounts.count))") {
                 if store.pendingAccounts.isEmpty {
-                    Text("Không có yêu cầu đăng ký nào đang chờ duyệt.")
+                    Text(l10n.noPendingRequests)
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                 } else {
@@ -207,14 +206,13 @@ struct AdminView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(acc.username)
-                                        .font(.headline)
-                                    Text("Đăng ký lúc \(acc.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                                    Text(acc.username).font(.headline)
+                                    Text(acc.createdAt.formatted(date: .abbreviated, time: .shortened))
                                         .font(.caption)
                                         .foregroundColor(.secondary)
                                 }
                                 Spacer()
-                                Text("CHỜ DUYỆT")
+                                Text(store.language == .vi ? "CHỜ DUYỆT" : "PENDING")
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 3)
@@ -226,7 +224,7 @@ struct AdminView: View {
                                 Button {
                                     store.approveAccount(acc.id)
                                 } label: {
-                                    Label("Duyệt", systemImage: "checkmark.circle.fill")
+                                    Label(l10n.approve, systemImage: "checkmark.circle.fill")
                                         .font(.subheadline.bold())
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 8)
@@ -239,12 +237,12 @@ struct AdminView: View {
                                 Button {
                                     store.rejectAccount(acc.id)
                                 } label: {
-                                    Label("Từ chối", systemImage: "xmark.circle.fill")
+                                    Label(l10n.reject, systemImage: "xmark.circle.fill")
                                         .font(.subheadline.bold())
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 8)
-                                        .background(Color.sbRed.opacity(0.25))
-                                        .foregroundColor(.sbRed)
+                                        .background(Color.lcRed.opacity(0.25))
+                                        .foregroundColor(.lcRed)
                                         .cornerRadius(6)
                                 }
                                 .buttonStyle(.borderless)
@@ -254,27 +252,27 @@ struct AdminView: View {
                     }
                 }
             }
-            .listRowBackground(Color.sbSurface)
+            .listRowBackground(Color.lcSurface)
 
-            Section("Tài khoản đã duyệt (\(store.approvedAccounts.count))") {
+            Section("\(l10n.approvedAccounts) (\(store.approvedAccounts.count))") {
                 ForEach(store.approvedAccounts) { acc in
                     HStack {
-                        VStack(alignment: .leading, spacing: 4) {
+                        ProfileAvatarView(preset: acc.avatar, size: 34, cornerRadius: 8)
+                        VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
-                                Text(acc.username)
-                                    .font(.headline)
+                                Text(acc.username).font(.headline)
                                 if acc.id == store.currentUserId {
-                                    Text("(Bạn)")
+                                    Text(store.language == .vi ? "(Bạn)" : "(You)")
                                         .font(.caption)
                                         .foregroundColor(.secondary)
                                 }
                             }
-                            Text(acc.role.displayName.uppercased())
+                            Text(acc.role.label(store.language).uppercased())
                                 .font(.caption2.bold())
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
-                                .background((acc.role == .admin ? Color.sbRed : Color.gray).opacity(0.25))
-                                .foregroundColor(acc.role == .admin ? .sbRed : .white)
+                                .background((acc.role == .admin ? Color.lcRed : Color.gray).opacity(0.25))
+                                .foregroundColor(acc.role == .admin ? .lcRed : .white)
                                 .cornerRadius(4)
                         }
                         Spacer()
@@ -284,19 +282,19 @@ struct AdminView: View {
                                     Button {
                                         handleResult(store.setRole(acc.id, role: .admin))
                                     } label: {
-                                        Label("Cấp quyền Admin", systemImage: "shield.fill")
+                                        Label(l10n.promoteToAdmin, systemImage: "shield.fill")
                                     }
                                 } else {
                                     Button {
                                         handleResult(store.setRole(acc.id, role: .user))
                                     } label: {
-                                        Label("Hạ về Thành viên", systemImage: "person.fill")
+                                        Label(l10n.demoteToMember, systemImage: "person.fill")
                                     }
                                 }
                                 Button(role: .destructive) {
                                     handleResult(store.deleteAccount(acc.id))
                                 } label: {
-                                    Label("Xóa tài khoản", systemImage: "trash")
+                                    Label(l10n.deleteAccount, systemImage: "trash")
                                 }
                             } label: {
                                 Image(systemName: "ellipsis.circle")
@@ -308,32 +306,32 @@ struct AdminView: View {
                     .padding(.vertical, 2)
                 }
             }
-            .listRowBackground(Color.sbSurface)
+            .listRowBackground(Color.lcSurface)
 
             if !store.rejectedAccounts.isEmpty {
-                Section("Đã từ chối (\(store.rejectedAccounts.count))") {
+                Section("\(l10n.rejectedAccounts) (\(store.rejectedAccounts.count))") {
                     ForEach(store.rejectedAccounts) { acc in
                         HStack {
                             Text(acc.username).font(.subheadline)
                             Spacer()
-                            Button("Duyệt lại") {
+                            Button(l10n.approveAgain) {
                                 store.approveAccount(acc.id)
                             }
                             .font(.caption.bold())
                             .foregroundColor(.green)
                             .buttonStyle(.borderless)
 
-                            Button("Xóa") {
+                            Button(l10n.delete) {
                                 handleResult(store.deleteAccount(acc.id))
                             }
                             .font(.caption.bold())
-                            .foregroundColor(.sbRed)
+                            .foregroundColor(.lcRed)
                             .buttonStyle(.borderless)
                             .padding(.leading, 8)
                         }
                     }
                 }
-                .listRowBackground(Color.sbSurface)
+                .listRowBackground(Color.lcSurface)
             }
         }
         .scrollContentBackground(.hidden)
@@ -354,35 +352,31 @@ struct CreateAdminSheet: View {
     @State private var errorMessage: String?
 
     var body: some View {
+        let l10n = store.l10n
         NavigationStack {
             Form {
-                Section("Thông tin tài khoản Admin mới") {
-                    TextField("Tên đăng nhập (username)", text: $username)
+                Section(l10n.createAdminTitle) {
+                    TextField(l10n.usernamePlaceholder, text: $username)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    SecureField("Mật khẩu (tối thiểu 4 ký tự)", text: $password)
+                    SecureField(l10n.passwordPlaceholder, text: $password)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                }
-                Section {
-                    Text("Tài khoản tạo ở đây sẽ có ngay quyền Admin (duyệt tài khoản, tạo Admin khác, đăng/sửa/xóa phim và tập phim).")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
                 }
                 if let err = errorMessage {
                     Section {
-                        Text(err).foregroundColor(.sbRed)
+                        Text(err).foregroundColor(.lcRed)
                     }
                 }
             }
-            .navigationTitle("Tạo tài khoản Admin")
+            .navigationTitle(l10n.createAdminTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Hủy") { dismiss() }
+                    Button(l10n.cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Tạo") {
+                    Button(l10n.create) {
                         switch store.createAdminAccount(username: username, password: password) {
                         case .success:
                             dismiss()

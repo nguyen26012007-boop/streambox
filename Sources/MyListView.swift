@@ -2,24 +2,29 @@ import SwiftUI
 
 struct MyListView: View {
     @EnvironmentObject var store: Store
+    let onSelectMovie: (Movie) -> Void
+
     private let columns = [GridItem(.adaptive(minimum: 110), spacing: 10)]
 
     var body: some View {
+        let l10n = store.l10n
         Group {
             if store.myListMovies.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "plus.rectangle.on.rectangle")
                         .font(.largeTitle)
                         .foregroundColor(.secondary)
-                    Text("Danh sách của bạn đang trống")
+                    Text(store.language == .vi ? "Danh sách của bạn đang trống" : "Your list is empty")
                         .foregroundColor(.secondary)
                 }
             } else {
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(store.myListMovies) { movie in
-                            NavigationLink(value: movie.id) {
-                                PosterView(movie: movie, width: 110)
+                            Button {
+                                onSelectMovie(movie)
+                            } label: {
+                                PosterView(movie: movie, width: 112, heightRatio: 1.48)
                             }
                             .buttonStyle(.plain)
                         }
@@ -29,8 +34,7 @@ struct MyListView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.sbBackground.ignoresSafeArea())
-        .navigationTitle("Danh sách của tôi")
-        .navigationDestination(for: UUID.self) { DetailView(movieId: $0) }
+        .background(Color.lcBackground.ignoresSafeArea())
+        .navigationTitle(l10n.myList)
     }
 }

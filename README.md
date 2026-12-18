@@ -1,13 +1,15 @@
-# StreamBox (SwiftUI, iOS 16+)
+# LyCute (SwiftUI, iOS 16+)
 
-App xem phim kiểu Netflix có quản trị tài khoản và kho phim:
-- **Đăng ký & Đăng nhập:** Tạo tài khoản chỉ cần `username` và `mật khẩu`; tài khoản mới ở trạng thái **Chờ duyệt** và chỉ đăng nhập được sau khi **Admin duyệt**.
-- **Tài khoản Admin mặc định:** `admin` / `admin123` (có thể đổi mật khẩu và tạo thêm tài khoản Admin khác trong tab **Quản trị**).
-- **Quản trị tài khoản:** Duyệt / từ chối người đăng ký mới, tạo thêm tài khoản Admin, nâng/hạ quyền hoặc xóa tài khoản.
-- **Quản trị phim:** Đăng phim mới, sửa phim, xóa phim, thêm/chỉnh sửa nội dung phim:
-  - **Phim dài (1 tập):** đăng 1 nguồn video duy nhất (`.m3u8` / `.mp4`).
-  - **Phim tập (nhiều tập):** thêm, sửa, xóa từng tập (số tập, tên tập, thời lượng, mô tả, link video).
-- **Xem phim:** Trang chủ, Chi tiết, Danh sách tập, Trình phát HLS/MP4 (`AVKit` + chuyển tập tiếp theo), Tìm kiếm lọc Phim dài/Phim tập, Danh sách của tôi và Tiếp tục xem theo từng tài khoản.
+Ứng dụng xem phim iOS thiết kế theo phong cách Netflix hiện đại, hỗ trợ song ngữ **Tiếng Việt / English**, đổi **5 biểu tượng ứng dụng** ngay trong Cài đặt, hệ thống đăng ký tài khoản chờ Admin duyệt và quản trị phim dài / phim tập.
 
-## Build file `.ipa` tự động (GitHub Actions)
-Mỗi lần push lên nhánh `main`, workflow `.github/workflows/build-ipa.yml` sẽ tự build và xuất artifact `StreamBox-ipa` (chứa `StreamBox.ipa`).
+## Tính năng chính
+- **Giao diện Netflix hiện đại:**
+  - Thanh tab kính nổi (`FloatingGlassTabBar`): **Trang chủ**, **Clip**, **Tìm kiếm**, **LyCute của tôi**.
+  - **Trang chủ:** Bộ lọc nhanh (`Tất cả`, `Series`, `Phim`, `Mới & Hot`, `Thể loại`), Hero Card bo góc phủ màu nền tự động, các hàng *Series được xem lại nhiều nhất*, *Có thể bạn sẽ mê*, *Tiếp tục xem* (card kèm nút `ⓘ` & `⋮`), *Chỉ có trên LyCute* (poster cao), *Mới thêm / Top 10*, *Mới trên LyCute* (banner 16:9).
+  - **Trang Chi tiết:** Header xem trước 16:9, badge `Dolby VISION` / `HD`, nút *Tiếp tục xem* / *Tải xuống*, thanh tiến độ tập, 4 nút tương tác (*Danh sách*, *Xếp hạng*, *Chia sẻ*, *Tải mùa*), tab *Các tập* (chọn Phần/Mùa) · *Nội dung tương tự* · *Trailer*.
+  - **Trình phát tùy biến:** Thanh trượt độ sáng màn hình dọc bên trái, tua ±10s, nút đánh giá nhanh, thanh tua đỏ, khóa màn hình, tốc độ phát (`0.5x–2x`), chọn tập ngay trong trình phát, chọn âm thanh & phụ đề thực tế từ luồng HLS, chuyển tập tiếp theo.
+  - **Chỉnh sửa hồ sơ & Cài đặt:** Đổi tên hồ sơ & avatar, chọn **1 trong 5 logo LyCute** (đổi trực tiếp icon màn hình chính iPhone qua `setAlternateIconName`), chuyển đổi ngôn ngữ **Tiếng Việt / English**, khóa hồ sơ mã PIN 4 số, công tắc tự động phát, đổi mật khẩu.
+- **Tài khoản & Quản trị Admin:**
+  - Tạo tài khoản chỉ cần `username` + `mật khẩu`, cần Admin duyệt mới đăng nhập được.
+  - Admin mặc định: tài khoản `admin` (mật khẩu lưu bằng mã băm SHA-256).
+  - Admin có thể duyệt/từ chối tài khoản, tạo thêm tài khoản Admin, đăng/sửa/xóa phim dài (1 tập) và phim tập (thêm/sửa/xóa từng phần và từng tập).

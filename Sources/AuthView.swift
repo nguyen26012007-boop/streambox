@@ -1,9 +1,9 @@
 import SwiftUI
 
 struct AuthView: View {
-    enum Mode: String, CaseIterable {
-        case login = "Đăng nhập"
-        case register = "Đăng ký"
+    enum Mode {
+        case login
+        case register
     }
 
     @EnvironmentObject var store: Store
@@ -15,23 +15,58 @@ struct AuthView: View {
     @State private var isSuccess = false
 
     var body: some View {
+        let l10n = store.l10n
         ScrollView {
-            VStack(spacing: 24) {
-                VStack(spacing: 8) {
-                    Text("STREAMBOX")
-                        .font(.system(size: 36, weight: .black, design: .default))
-                        .foregroundColor(.sbRed)
-                        .tracking(2)
-                    Text(mode == .login ? "Đăng nhập để xem phim" : "Tạo tài khoản mới (cần Admin duyệt)")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                .padding(.top, 48)
-
-                Picker("Chế độ", selection: $mode) {
-                    ForEach(Mode.allCases, id: \.self) { m in
-                        Text(m.rawValue).tag(m)
+            VStack(spacing: 22) {
+                // Thanh đổi ngôn ngữ nhanh góc trên phải
+                HStack {
+                    Spacer()
+                    Menu {
+                        ForEach(AppLanguage.allCases) { lang in
+                            Button {
+                                store.setLanguage(lang)
+                            } label: {
+                                HStack {
+                                    Text(lang.displayName)
+                                    if store.language == lang {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "globe")
+                            Text(store.language.displayName)
+                        }
+                        .font(.caption.bold())
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .liquidGlassCapsule(tint: .white, tintOpacity: 0.09, darkBackdrop: 0.4, shadowRadius: 6)
                     }
+                }
+                .padding(.top, 12)
+
+                VStack(spacing: 12) {
+                    LyCuteBrandIcon(icon: store.appIcon, size: 74)
+                        .shadow(color: Color.lcRed.opacity(0.4), radius: 14, x: 0, y: 6)
+
+                    Text("LYCUTE")
+                        .font(.system(size: 34, weight: .black))
+                        .foregroundColor(.lcRed)
+                        .tracking(3)
+
+                    Text(mode == .login ? l10n.loginSubtitle : l10n.registerSubtitle)
+                        .font(.subheadline)
+                        .foregroundColor(.white.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.top, 14)
+
+                Picker("", selection: $mode) {
+                    Text(l10n.loginTab).tag(Mode.login)
+                    Text(l10n.registerTab).tag(Mode.register)
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: mode) { _ in
@@ -40,28 +75,32 @@ struct AuthView: View {
 
                 VStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Tên đăng nhập")
+                        Text(l10n.usernameLabel)
                             .font(.caption.bold())
-                            .foregroundColor(.secondary)
-                        TextField("Nhập username...", text: $username)
+                            .foregroundColor(.white.opacity(0.65))
+                        TextField(l10n.usernamePlaceholder, text: $username)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                            .padding(12)
-                            .background(Color.sbSurface)
-                            .cornerRadius(8)
+                            .padding(13)
+                            .background(Color.lcSurface)
+                            .cornerRadius(10)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10)
+                                    .stroke(Color.white.opacity(0.12), lineWidth: 0.8)
+                            )
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Mật khẩu")
+                        Text(l10n.passwordLabel)
                             .font(.caption.bold())
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.white.opacity(0.65))
                         HStack {
                             if showPassword {
-                                TextField("Nhập mật khẩu...", text: $password)
+                                TextField(l10n.passwordPlaceholder, text: $password)
                                     .textInputAutocapitalization(.never)
                                     .autocorrectionDisabled()
                             } else {
-                                SecureField("Nhập mật khẩu...", text: $password)
+                                SecureField(l10n.passwordPlaceholder, text: $password)
                                     .textInputAutocapitalization(.never)
                                     .autocorrectionDisabled()
                             }
@@ -72,18 +111,22 @@ struct AuthView: View {
                                     .foregroundColor(.secondary)
                             }
                         }
-                        .padding(12)
-                        .background(Color.sbSurface)
-                        .cornerRadius(8)
+                        .padding(13)
+                        .background(Color.lcSurface)
+                        .cornerRadius(10)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10)
+                                .stroke(Color.white.opacity(0.12), lineWidth: 0.8)
+                        )
                     }
 
                     if mode == .register {
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "checkmark.shield")
                                 .foregroundColor(.orange)
-                            Text("Chỉ cần nhập username và mật khẩu. Tài khoản sẽ ở trạng thái Chờ duyệt cho đến khi Admin phê duyệt.")
+                            Text(l10n.registerNote)
                                 .font(.caption)
-                                .foregroundColor(.secondary)
+                                .foregroundColor(.white.opacity(0.7))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 2)
@@ -93,43 +136,31 @@ struct AuthView: View {
                 if let msg = statusMessage {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: isSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                            .foregroundColor(isSuccess ? .green : .sbRed)
+                            .foregroundColor(isSuccess ? .green : .lcRed)
                         Text(msg)
                             .font(.footnote)
                             .foregroundColor(isSuccess ? .green : .white)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
-                    .background((isSuccess ? Color.green : Color.sbRed).opacity(0.16))
-                    .cornerRadius(8)
+                    .background((isSuccess ? Color.green : Color.lcRed).opacity(0.18))
+                    .cornerRadius(10)
                 }
 
                 Button(action: submit) {
-                    Text(mode == .login ? "Đăng nhập" : "Gửi yêu cầu tạo tài khoản")
+                    Text(mode == .login ? l10n.loginTab : l10n.submitRegister)
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(Color.sbRed)
+                        .background(Color.lcRed)
                         .foregroundColor(.white)
-                        .cornerRadius(8)
-                }
-
-                if store.isUsingDefaultAdminPassword {
-                    VStack(spacing: 4) {
-                        Text("Tài khoản Admin mặc định")
-                            .font(.caption.bold())
-                            .foregroundColor(.secondary)
-                        Text("Username: admin  •  Mật khẩu: admin123")
-                            .font(.caption.monospaced())
-                            .foregroundColor(.secondary)
-                    }
-                    .padding(.top, 8)
+                        .clipShape(Capsule())
                 }
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 32)
         }
-        .background(Color.sbBackground.ignoresSafeArea())
+        .background(Color.lcBackground.ignoresSafeArea())
     }
 
     private func submit() {

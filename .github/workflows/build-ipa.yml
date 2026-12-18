@@ -20,8 +20,8 @@ jobs:
       - name: Build (unsigned)
         run: |
           xcodebuild \
-            -project StreamBox.xcodeproj \
-            -scheme StreamBox \
+            -project LyCute.xcodeproj \
+            -scheme LyCute \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
@@ -34,10 +34,10 @@ jobs:
       - name: Package IPA
         run: |
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/StreamBox.app Payload/
-          zip -qr StreamBox.ipa Payload
+          cp -R build/Build/Products/Release-iphoneos/LyCute.app Payload/
+          zip -qr LyCute.ipa Payload
 
       - uses: actions/upload-artifact@v4
         with:
-          name: StreamBox-ipa
-          path: StreamBox.ipa
+          name: LyCute-ipa
+          path: LyCute.ipa

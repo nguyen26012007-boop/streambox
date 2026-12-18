@@ -1,10 +1,10 @@
-name: StreamBox
+name: LyCute
 options:
-  bundleIdPrefix: com.streambox
+  bundleIdPrefix: com.lycute
   deploymentTarget:
     iOS: "16.0"
 targets:
-  StreamBox:
+  LyCute:
     type: application
     platform: iOS
     sources:
@@ -12,9 +12,12 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: StreamBox
-        UILaunchScreen: {}
+        CFBundleDisplayName: LyCute
+        CFBundleName: LyCute
+        UILaunchScreen:
+          UIColorName: ""
         UIBackgroundModes: [audio]
+        UIViewControllerBasedStatusBarAppearance: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
@@ -25,8 +28,11 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.streambox.app
-        MARKETING_VERSION: "1.1"
-        CURRENT_PROJECT_VERSION: "2"
+        PRODUCT_BUNDLE_IDENTIFIER: com.lycute.app
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "3"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIconPlay AppIconTV AppIconOrbit AppIconPopcorn"
