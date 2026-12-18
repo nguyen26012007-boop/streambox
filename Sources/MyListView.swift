@@ -4,21 +4,24 @@ struct MyListView: View {
     @EnvironmentObject var store: Store
     private let columns = [GridItem(.adaptive(minimum: 110), spacing: 10)]
 
-    private var movies: [Movie] { store.movies(from: MockData.movies, ids: store.myList) }
-
     var body: some View {
         Group {
-            if movies.isEmpty {
+            if store.myListMovies.isEmpty {
                 VStack(spacing: 8) {
-                    Image(systemName: "plus.rectangle.on.rectangle").font(.largeTitle)
-                    Text("Danh sách của bạn đang trống").foregroundColor(.secondary)
+                    Image(systemName: "plus.rectangle.on.rectangle")
+                        .font(.largeTitle)
+                        .foregroundColor(.secondary)
+                    Text("Danh sách của bạn đang trống")
+                        .foregroundColor(.secondary)
                 }
             } else {
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: 10) {
-                        ForEach(movies) { movie in
-                            NavigationLink(value: movie) { PosterView(movie: movie, width: 110) }
-                                .buttonStyle(.plain)
+                        ForEach(store.myListMovies) { movie in
+                            NavigationLink(value: movie.id) {
+                                PosterView(movie: movie, width: 110)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                     .padding()
@@ -28,6 +31,6 @@ struct MyListView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.sbBackground.ignoresSafeArea())
         .navigationTitle("Danh sách của tôi")
-        .navigationDestination(for: Movie.self) { DetailView(movie: $0) }
+        .navigationDestination(for: UUID.self) { DetailView(movieId: $0) }
     }
 }
