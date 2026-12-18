@@ -543,7 +543,7 @@ final class Store: ObservableObject {
             appIcon: appIcon
         )
         let encoder = JSONEncoder()
-        encoder.dateDecodingStrategy = .iso8601
+        encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted]
         if let data = try? encoder.encode(db) {
             try? data.write(to: dbURL, options: .atomic)
