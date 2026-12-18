@@ -14,8 +14,7 @@ targets:
       properties:
         CFBundleDisplayName: LyCute
         CFBundleName: LyCute
-        UILaunchScreen:
-          UIColorName: ""
+        UILaunchScreen: {}
         UIBackgroundModes: [audio]
         UIViewControllerBasedStatusBarAppearance: true
         UISupportedInterfaceOrientations:
@@ -28,7 +27,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.lycute.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.streambox.app
         MARKETING_VERSION: "2.0"
         CURRENT_PROJECT_VERSION: "3"
         SWIFT_VERSION: "5.0"
