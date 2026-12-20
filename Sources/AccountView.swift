@@ -1,10 +1,8 @@
 import SwiftUI
 
-/// Màn hình Chỉnh sửa hồ sơ & Cài đặt — giống ảnh #6:
-/// - Avatar lớn kèm nút bút chỉnh sửa
-/// - Ô Tên hồ sơ viền mảnh
-/// - Các thẻ cài đặt bo tròn tối: 5 Logo ứng dụng (đổi trực tiếp icon app), Ngôn ngữ Tiếng Việt / English,
-///   Âm thanh & phụ đề, Khóa hồ sơ, Kiểm soát cha mẹ, Toggle Tự động phát, Đổi mật khẩu, Quản trị Admin, Đăng xuất.
+/// Màn hình Chỉnh sửa hồ sơ & Cài đặt chuẩn Netflix iOS 100%:
+/// Nền đen thuần #000000, Avatar lớn kèm nút bút, ô tên hồ sơ phẳng tối,
+/// các hàng cài đặt màu #1A1A1A bo 8pt sắc nét không viền kính sáng.
 struct AccountView: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
@@ -34,27 +32,32 @@ struct AccountView: View {
     var body: some View {
         let l10n = store.l10n
         ZStack {
-            Color(hex: "111111").ignoresSafeArea()
+            Color.black.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                // Header: Chỉnh sửa hồ sơ + nút tròn trắng ✓ góc phải (Ảnh #6)
+                // Header: Chỉnh sửa hồ sơ + nút Xong góc phải
                 ZStack {
                     Text(l10n.editProfile)
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.lcBold(17.5))
                         .foregroundColor(.white)
 
                     HStack {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(.white)
+                                .frame(width: 36, height: 36)
+                        }
                         Spacer()
                         Button {
                             saveProfile()
                             dismiss()
                         } label: {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 17, weight: .bold))
-                                .foregroundColor(.black)
-                                .frame(width: 40, height: 40)
-                                .background(Color.white)
-                                .clipShape(Circle())
+                            Text(l10n.done)
+                                .font(.lcBold(15))
+                                .foregroundColor(.white)
                         }
                     }
                 }
@@ -63,46 +66,45 @@ struct AccountView: View {
                 .padding(.bottom, 12)
 
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 14) {
-                        // Avatar lớn giữa màn hình + nút bút trắng (Ảnh #6)
+                    VStack(spacing: 10) {
+                        // Avatar lớn giữa màn hình + nút bút trắng
                         Button {
                             showAvatarPicker = true
                         } label: {
                             ZStack(alignment: .bottomTrailing) {
-                                ProfileAvatarView(preset: selectedAvatar, size: 102, cornerRadius: 14)
+                                ProfileAvatarView(preset: selectedAvatar, size: 96, cornerRadius: 10)
                                 Image(systemName: "pencil")
-                                    .font(.system(size: 14, weight: .bold))
+                                    .font(.system(size: 13, weight: .bold))
                                     .foregroundColor(.black)
-                                    .frame(width: 32, height: 32)
+                                    .frame(width: 30, height: 30)
                                     .background(Color.white)
                                     .clipShape(Circle())
-                                    .shadow(radius: 4)
                                     .offset(x: 6, y: 6)
                             }
                         }
                         .buttonStyle(.plain)
-                        .padding(.top, 8)
-                        .padding(.bottom, 6)
+                        .padding(.top, 10)
+                        .padding(.bottom, 8)
 
-                        // Ô nhập Tên hồ sơ viền tối (Ảnh #6)
+                        // Ô nhập Tên hồ sơ phẳng chuẩn Netflix
                         VStack(alignment: .leading, spacing: 4) {
                             Text(l10n.profileName)
-                                .font(.caption)
-                                .foregroundColor(.white.opacity(0.6))
+                                .font(.lcRegular(11.5))
+                                .foregroundColor(Color.lcMuted)
                             TextField(l10n.profileName, text: $displayName)
-                                .font(.system(size: 16, weight: .medium))
+                                .font(.lcMedium(15.5))
                                 .foregroundColor(.white)
                         }
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(Color(hex: "161616"))
-                        .cornerRadius(10)
+                        .background(Color(hex: "1C1C1C"))
+                        .cornerRadius(6)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(Color.white.opacity(0.28), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: 6)
+                                .stroke(Color(hex: "3A3A3A"), lineWidth: 1)
                         )
-                        .padding(.horizontal, 28)
-                        .padding(.bottom, 6)
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 10)
 
                         // 1. BIỂU TƯỢNG ỨNG DỤNG (5 LOGO)
                         settingRowCard(
@@ -113,62 +115,62 @@ struct AccountView: View {
                             LyCuteBrandIcon(icon: store.appIcon, size: 28)
                         }
 
-                        // 2. NGÔN NGỮ HIỂN THỊ (TIẾNG VIỆT / ENGLISH) — Ảnh #6
+                        // 2. NGÔN NGỮ HIỂN THỊ (TIẾNG VIỆT / ENGLISH)
                         settingRowCard(
                             title: l10n.displayLanguage,
                             subtitle: store.language.displayName,
                             action: { showLanguagePicker = true }
                         ) {
                             Image(systemName: "character.book.closed")
-                                .font(.system(size: 20))
+                                .font(.system(size: 19))
                                 .foregroundColor(.white)
                                 .frame(width: 28)
                         }
 
-                        // 3. ÂM THANH VÀ PHỤ ĐỀ — Ảnh #6
+                        // 3. ÂM THANH VÀ PHỤ ĐỀ
                         settingRowCard(
                             title: l10n.audioAndSubsSetting,
                             subtitle: audioSubPref,
                             action: { showAudioSubPicker = true }
                         ) {
                             Image(systemName: "captions.bubble")
-                                .font(.system(size: 20))
+                                .font(.system(size: 19))
                                 .foregroundColor(.white)
                                 .frame(width: 28)
                         }
 
-                        // 4. TÍNH NĂNG KIỂM SOÁT CỦA CHA MẸ — Ảnh #6
+                        // 4. TÍNH NĂNG KIỂM SOÁT CỦA CHA MẸ
                         settingRowCard(
                             title: l10n.parentalControls,
                             subtitle: l10n.unrestricted,
                             action: {}
                         ) {
                             Image(systemName: "exclamationmark.octagon")
-                                .font(.system(size: 20))
+                                .font(.system(size: 19))
                                 .foregroundColor(.white)
                                 .frame(width: 28)
                         }
 
-                        // 5. KHÓA HỒ SƠ (PIN 4 SỐ) — Ảnh #6
+                        // 5. KHÓA HỒ SƠ (PIN 4 SỐ)
                         settingRowCard(
                             title: l10n.profileLock,
                             subtitle: profilePIN.isEmpty ? l10n.profileLockSubtitleOff : l10n.profileLockSubtitleOn,
                             action: { showPinEditor = true }
                         ) {
                             Image(systemName: "lock")
-                                .font(.system(size: 20))
+                                .font(.system(size: 19))
                                 .foregroundColor(.white)
                                 .frame(width: 28)
                         }
 
-                        // 6. TỰ ĐỘNG PHÁT TẬP TIẾP THEO — Ảnh #6
+                        // 6. TỰ ĐỘNG PHÁT TẬP TIẾP THEO
                         toggleCard(
                             icon: "play.rectangle.on.rectangle",
                             title: l10n.autoplayNext,
                             isOn: $autoplayNext
                         )
 
-                        // 7. TỰ ĐỘNG PHÁT BẢN XEM TRƯỚC — Ảnh #6
+                        // 7. TỰ ĐỘNG PHÁT BẢN XEM TRƯỚC
                         toggleCard(
                             icon: "arrow.triangle.2.circlepath.circle",
                             title: l10n.autoplayPreviews,
@@ -187,7 +189,7 @@ struct AccountView: View {
                                 }
                             ) {
                                 Image(systemName: "shield.lefthalf.filled")
-                                    .font(.system(size: 20))
+                                    .font(.system(size: 19))
                                     .foregroundColor(.lcRed)
                                     .frame(width: 28)
                             }
@@ -205,7 +207,7 @@ struct AccountView: View {
                             }
                         ) {
                             Image(systemName: "key")
-                                .font(.system(size: 19))
+                                .font(.system(size: 18))
                                 .foregroundColor(.white)
                                 .frame(width: 28)
                         }
@@ -218,16 +220,16 @@ struct AccountView: View {
                             HStack {
                                 Spacer()
                                 Label(l10n.signOut, systemImage: "rectangle.portrait.and.arrow.right")
-                                    .font(.headline)
-                                    .foregroundColor(.lcRed)
+                                    .font(.lcSemiBold(15))
+                                    .foregroundColor(.white)
                                 Spacer()
                             }
-                            .padding(.vertical, 15)
+                            .padding(.vertical, 14)
                             .background(Color(hex: "1C1C1C"))
-                            .cornerRadius(12)
+                            .cornerRadius(8)
                         }
                         .buttonStyle(.plain)
-                        .padding(.top, 6)
+                        .padding(.top, 8)
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, 32)
@@ -267,7 +269,7 @@ struct AccountView: View {
         }
     }
 
-    // MARK: - Setting Card Helpers
+    // MARK: - Netflix Flat Dark Setting Rows
 
     private func settingRowCard<Leading: View>(
         title: String,
@@ -278,60 +280,62 @@ struct AccountView: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 leading()
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.lcSemiBold(15))
                         .foregroundColor(.white)
                     Text(subtitle)
-                        .font(.system(size: 12.5))
-                        .foregroundColor(.white.opacity(0.58))
+                        .font(.lcRegular(12.5))
+                        .foregroundColor(Color.lcMuted)
                         .lineLimit(2)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.6))
+                    .foregroundColor(Color.lcMuted)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .liquidGlassCard(cornerRadius: 14, tint: .white, tintOpacity: 0.06, darkBackdrop: 0.46, shadowRadius: 8)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 13)
+            .background(Color(hex: "1A1A1A"))
+            .cornerRadius(8)
         }
-        .buttonStyle(LiquidGlassPressStyle())
+        .buttonStyle(.plain)
     }
 
     private func toggleCard(icon: String, title: String, isOn: Binding<Bool>) -> some View {
         HStack(spacing: 14) {
             Image(systemName: icon)
-                .font(.system(size: 20))
+                .font(.system(size: 19))
                 .foregroundColor(.white)
                 .frame(width: 28)
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.lcSemiBold(15))
                 .foregroundColor(.white)
             Spacer()
             Toggle("", isOn: isOn)
                 .labelsHidden()
-                .tint(Color(hex: "4F6DF5"))
+                .tint(Color(hex: "2B6EF2"))
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .liquidGlassCard(cornerRadius: 14, tint: .white, tintOpacity: 0.06, darkBackdrop: 0.46, shadowRadius: 8)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .background(Color(hex: "1A1A1A"))
+        .cornerRadius(8)
     }
 
     // MARK: - 5-Logo App Icon Picker Sheet
 
     private func appIconPickerSheet(_ l10n: L10n) -> some View {
-        let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
+        let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
         return NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
                     Text(l10n.appIconHint)
-                        .font(.footnote)
-                        .foregroundColor(.white.opacity(0.7))
+                        .font(.lcRegular(13))
+                        .foregroundColor(Color.lcMuted)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal)
 
-                    LazyVGrid(columns: columns, spacing: 14) {
+                    LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(AppIconOption.allCases) { option in
                             let isSelected = store.appIcon == option
                             Button {
@@ -341,10 +345,10 @@ struct AccountView: View {
                             } label: {
                                 VStack(spacing: 10) {
                                     ZStack(alignment: .topTrailing) {
-                                        LyCuteBrandIcon(icon: option, size: 96)
+                                        LyCuteBrandIcon(icon: option, size: 92)
                                             .overlay(
-                                                RoundedRectangle(cornerRadius: 21, style: .continuous)
-                                                    .stroke(isSelected ? Color.lcRed : Color.white.opacity(0.16), lineWidth: isSelected ? 3 : 1)
+                                                RoundedRectangle(cornerRadius: 19, style: .continuous)
+                                                    .stroke(isSelected ? Color.lcRed : Color.white.opacity(0.12), lineWidth: isSelected ? 2.5 : 1)
                                             )
                                         if isSelected {
                                             Image(systemName: "checkmark.circle.fill")
@@ -356,13 +360,13 @@ struct AccountView: View {
                                     }
 
                                     Text(option.displayName(store.language))
-                                        .font(.subheadline.bold())
+                                        .font(.lcSemiBold(13.5))
                                         .foregroundColor(.white)
                                 }
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)
-                                .background(Color(hex: "1B1B1B"))
-                                .cornerRadius(14)
+                                .background(Color(hex: "1A1A1A"))
+                                .cornerRadius(10)
                             }
                             .buttonStyle(.plain)
                         }
@@ -378,18 +382,19 @@ struct AccountView: View {
                 }
                 .padding(.vertical, 16)
             }
-            .background(Color.lcBackground.ignoresSafeArea())
+            .background(Color.black.ignoresSafeArea())
             .navigationTitle(l10n.chooseAppIcon)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(l10n.done) { showIconPicker = false }
+                        .foregroundColor(.white)
                 }
             }
         }
     }
 
-    // MARK: - Language Picker Sheet (Tiếng Việt / English)
+    // MARK: - Language Picker Sheet
 
     private func languagePickerSheet(_ l10n: L10n) -> some View {
         NavigationStack {
@@ -402,29 +407,30 @@ struct AccountView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(lang.displayName)
-                                    .font(.headline)
+                                    .font(.lcSemiBold(15.5))
                                     .foregroundColor(.white)
                                 Text(lang == .vi ? "Vietnamese" : "Tiếng Anh")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
+                                    .font(.lcRegular(12))
+                                    .foregroundColor(Color.lcMuted)
                             }
                             Spacer()
                             if store.language == lang {
-                                Image(systemName: "checkmark.circle.fill")
+                                Image(systemName: "checkmark")
                                     .foregroundColor(.lcRed)
                             }
                         }
                     }
-                    .listRowBackground(Color.lcSurface)
+                    .listRowBackground(Color(hex: "141414"))
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Color.lcBackground.ignoresSafeArea())
+            .background(Color.black.ignoresSafeArea())
             .navigationTitle(l10n.displayLanguage)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(l10n.done) { showLanguagePicker = false }
+                        .foregroundColor(.white)
                 }
             }
         }
@@ -440,9 +446,9 @@ struct AccountView: View {
                             selectedAvatar = preset
                             showAvatarPicker = false
                         } label: {
-                            ProfileAvatarView(preset: preset, size: 86, cornerRadius: 14)
+                            ProfileAvatarView(preset: preset, size: 86, cornerRadius: 10)
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 14)
+                                    RoundedRectangle(cornerRadius: 10)
                                         .stroke(selectedAvatar == preset ? Color.white : Color.clear, lineWidth: 3)
                                 )
                         }
@@ -451,12 +457,13 @@ struct AccountView: View {
                 }
                 .padding(24)
             }
-            .background(Color.lcBackground.ignoresSafeArea())
+            .background(Color.black.ignoresSafeArea())
             .navigationTitle(l10n.chooseAvatar)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(l10n.done) { showAvatarPicker = false }
+                        .foregroundColor(.white)
                 }
             }
         }
@@ -479,16 +486,17 @@ struct AccountView: View {
                             }
                         }
                     }
-                    .listRowBackground(Color.lcSurface)
+                    .listRowBackground(Color(hex: "141414"))
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Color.lcBackground.ignoresSafeArea())
+            .background(Color.black.ignoresSafeArea())
             .navigationTitle(l10n.audioAndSubsSetting)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(l10n.done) { showAudioSubPicker = false }
+                        .foregroundColor(.white)
                 }
             }
         }

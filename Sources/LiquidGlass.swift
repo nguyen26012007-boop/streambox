@@ -1,100 +1,86 @@
 import SwiftUI
 
-// MARK: - iOS 26 Liquid Glass Design System (tương thích mượt từ iOS 16+)
+// MARK: - Authentic Netflix Pure OLED Black & Top Ambient Wash Backdrop
 
-/// Hiệu ứng phản chiếu kính lỏng (Liquid Glass): nền khúc xạ ultraThinMaterial,
-/// vệt sáng phản chiếu mép trên và viền specular chéo tinh tế.
+/// Nền đen thuần OLED (`#000000`) chuẩn Netflix iOS.
+/// Riêng trang chủ truyền `ambientWash: true` để phủ dải màu trích xuất từ poster Hero ở nửa trên rồi hòa mượt vào đen tuyệt đối.
+struct LiquidGlassBackdrop: View {
+    var accent: Color = .clear
+    var secondaryAccent: Color = .clear
+    var ambientWash: Bool = false
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.black.ignoresSafeArea()
+
+            if ambientWash {
+                LinearGradient(
+                    stops: [
+                        .init(color: accent.opacity(0.68), location: 0.0),
+                        .init(color: accent.opacity(0.36), location: 0.24),
+                        .init(color: accent.opacity(0.12), location: 0.44),
+                        .init(color: Color.black, location: 0.62),
+                        .init(color: Color.black, location: 1.0)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+            }
+        }
+    }
+}
+
+// MARK: - Netflix Surface Styling Modifiers (Tương thích ngược các tên modifier hiện có)
+
 struct LiquidGlassModifier<S: InsettableShape>: ViewModifier {
     let shape: S
-    var tint: Color = .white
-    var tintOpacity: Double = 0.08
-    var darkBackdrop: Double = 0.34
-    var shadowRadius: CGFloat = 14
+    var tint: Color = Color(hex: "262626")
+    var tintOpacity: Double = 1.0
+    var darkBackdrop: Double = 0.85
+    var shadowRadius: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
             .background(
-                ZStack {
-                    shape.fill(.ultraThinMaterial)
-                    shape.fill(Color.black.opacity(darkBackdrop))
-                    shape.fill(
-                        LinearGradient(
-                            colors: [
-                                tint.opacity(tintOpacity + 0.10),
-                                tint.opacity(tintOpacity * 0.25),
-                                Color.clear,
-                                tint.opacity(tintOpacity * 0.5)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    // Vệt sáng phản xạ mép trên đặc trưng Liquid Glass
-                    shape.fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.24),
-                                Color.white.opacity(0.05),
-                                Color.clear
-                            ],
-                            startPoint: .top,
-                            endPoint: .center
-                        )
-                    )
-                }
+                shape.fill(Color(hex: "1A1A1A").opacity(max(0.78, darkBackdrop)))
             )
             .clipShape(shape)
             .overlay(
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.46),
-                            Color.white.opacity(0.10),
-                            Color.white.opacity(0.05),
-                            Color.white.opacity(0.26)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.9
-                )
+                shape.strokeBorder(Color.white.opacity(0.08), lineWidth: 0.6)
             )
-            .shadow(color: Color.black.opacity(0.45), radius: shadowRadius, x: 0, y: shadowRadius * 0.5)
     }
 }
 
-/// Hiệu ứng bấm đàn hồi nhẹ như kính lỏng khi chạm.
+/// Hiệu ứng nhấn gọn sắc nét chuẩn Netflix iOS.
 struct LiquidGlassPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.955 : 1.0)
-            .brightness(configuration.isPressed ? 0.07 : 0.0)
-            .animation(.spring(response: 0.26, dampingFraction: 0.72), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
+            .opacity(configuration.isPressed ? 0.85 : 1.0)
+            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
     }
 }
 
 extension View {
     func liquidGlassCapsule(
-        tint: Color = .white,
-        tintOpacity: Double = 0.08,
-        darkBackdrop: Double = 0.32,
-        shadowRadius: CGFloat = 12
+        tint: Color = Color(hex: "2B2B2B"),
+        tintOpacity: Double = 0.9,
+        darkBackdrop: Double = 0.88,
+        shadowRadius: CGFloat = 0
     ) -> some View {
-        modifier(LiquidGlassModifier(
-            shape: Capsule(style: .continuous),
-            tint: tint,
-            tintOpacity: tintOpacity,
-            darkBackdrop: darkBackdrop,
-            shadowRadius: shadowRadius
-        ))
+        self
+            .background(Capsule(style: .continuous).fill(Color(hex: "262626").opacity(0.88)))
+            .clipShape(Capsule(style: .continuous))
+            .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
     }
 
     func liquidGlassCard(
-        cornerRadius: CGFloat = 14,
-        tint: Color = .white,
-        tintOpacity: Double = 0.06,
-        darkBackdrop: Double = 0.42,
-        shadowRadius: CGFloat = 10
+        cornerRadius: CGFloat = 8,
+        tint: Color = Color(hex: "1A1A1A"),
+        tintOpacity: Double = 1.0,
+        darkBackdrop: Double = 0.95,
+        shadowRadius: CGFloat = 0
     ) -> some View {
         modifier(LiquidGlassModifier(
             shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),
@@ -106,19 +92,15 @@ extension View {
     }
 
     func liquidGlassCircle(
-        size: CGFloat = 38,
-        tint: Color = .white,
-        tintOpacity: Double = 0.09,
-        darkBackdrop: Double = 0.36
+        size: CGFloat = 36,
+        tint: Color = Color(hex: "1C1C1C"),
+        tintOpacity: Double = 0.82,
+        darkBackdrop: Double = 0.78
     ) -> some View {
         self
             .frame(width: size, height: size)
-            .modifier(LiquidGlassModifier(
-                shape: Circle(),
-                tint: tint,
-                tintOpacity: tintOpacity,
-                darkBackdrop: darkBackdrop,
-                shadowRadius: 8
-            ))
+            .background(Circle().fill(Color.black.opacity(0.68)))
+            .clipShape(Circle())
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.8))
     }
 }

@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Trang chi tiết phim — thiết kế giống hệt ảnh #1 & #3:
-/// Video preview header, nút Tiếp tục xem / Tải xuống, thanh tiến độ tập, 4 nút tương tác, tab Các tập / Tương tự / Trailer & danh sách Phần/Tập.
+/// Trang chi tiết phim chuẩn Netflix iOS 100%:
+/// Nền đen thuần #000000, Video preview 16:9 tràn viền, nút Phát (trắng) & Tải xuống (#2B2B2B) dạng chữ nhật bo 4.5pt,
+/// Mô tả trực tiếp không khung kính, 4 nút tương tác, tab vạch đỏ trên cùng, danh sách tập sạch chuẩn Netflix.
 struct DetailView: View {
     enum DetailTab: Hashable {
         case episodes
@@ -20,6 +21,7 @@ struct DetailView: View {
     @State private var showEditor = false
     @State private var showSeasonInfo = false
     @State private var activePlayback: PlaybackRequest?
+    @State private var activeYouTubeTrailer: TrailerPlaybackRequest?
 
     private var movie: Movie? {
         store.movie(by: movieId)
@@ -47,7 +49,7 @@ struct DetailView: View {
                         .foregroundColor(.lcRed)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.lcBackground.ignoresSafeArea())
+                .background(Color.black.ignoresSafeArea())
             }
         }
         .sheet(isPresented: $showEditor) {
@@ -55,6 +57,12 @@ struct DetailView: View {
                 MovieEditorView(existingMovie: movie)
             }
         }
+        .background(
+            Color.clear
+                .fullScreenCover(item: $activeYouTubeTrailer) { req in
+                    YouTubeTrailerSheetView(request: req)
+                }
+        )
         .fullScreenCover(item: $activePlayback) { req in
             PlayerView(initialRequest: req)
         }
@@ -62,6 +70,27 @@ struct DetailView: View {
 
     private func onPlayRequest(_ req: PlaybackRequest) {
         activePlayback = req
+    }
+
+    private func playTrailer(for movie: Movie) {
+        store.markTrailerWatched(movie)
+        guard let req = store.trailerRequest(for: movie) else {
+            if let fallback = store.resumeRequest(for: movie) {
+                activePlayback = fallback
+            }
+            return
+        }
+        if req.youtubeVideoID != nil {
+            activeYouTubeTrailer = req
+        } else if let directURL = req.directStreamURL {
+            activePlayback = PlaybackRequest(
+                movieId: movie.id,
+                movieTitle: "\(movie.title) • Trailer",
+                episode: nil,
+                streamURL: directURL,
+                totalDurationMinutes: 3
+            )
+        }
     }
 
     private func detailBody(for movie: Movie, l10n: L10n) -> some View {
@@ -75,107 +104,116 @@ struct DetailView: View {
         let userRating = store.rating(for: movie)
 
         return ZStack(alignment: .top) {
-            Color.lcBackground.ignoresSafeArea()
+            Color.black.ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    // Top Preview Backdrop (Ảnh #1 & #3)
                     previewHeader(for: movie, progress: max(0.06, watchedFraction), onPlay: {
-                        if let req = resumeReq { onPlayRequest(req) }
+                        if movie.hasTrailer {
+                            playTrailer(for: movie)
+                        } else if let req = resumeReq {
+                            onPlayRequest(req)
+                        }
                     })
 
-                    VStack(alignment: .leading, spacing: 14) {
-                        // Brand mark + Title
+                    VStack(alignment: .leading, spacing: 11) {
+                        // Brand mark: N SERIES / N FILM
                         HStack(spacing: 6) {
-                            Text("LYCUTE")
-                                .font(.system(size: 13, weight: .black))
-                                .tracking(1.5)
-                                .foregroundColor(.lcRed)
+                            NetflixRibbonMark(size: 15)
+                            Text(movie.type == .series ? "SERIES" : "FILM")
+                                .font(.lcBold(10.5))
+                                .tracking(2.8)
+                                .foregroundColor(Color(hex: "B3B3B3"))
                             Spacer()
                             if store.isAdmin {
                                 Button {
                                     showEditor = true
                                 } label: {
                                     Label(l10n.editMovie, systemImage: "pencil")
-                                        .font(.caption.bold())
+                                        .font(.lcSemiBold(11.5))
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 5)
-                                        .background(Color.white.opacity(0.14))
+                                        .background(Color(hex: "2B2B2B"))
                                         .foregroundColor(.white)
-                                        .clipShape(Capsule())
+                                        .cornerRadius(4)
                                 }
                             }
                         }
 
                         Text(movie.title)
-                            .font(.system(size: 24, weight: .bold))
+                            .font(.lcBold(22))
+                            .tracking(-0.3)
                             .foregroundColor(.white)
 
-                        // Metadata badges: 2021 [T18] 5 phần Dolby VISION [HD]
+                        // Metadata row: 2025 [T18] 5 phần Dolby VISION [HD]
                         HStack(spacing: 8) {
                             Text(String(movie.year))
-                                .font(.subheadline)
-                                .foregroundColor(.white.opacity(0.85))
+                                .font(.lcRegular(13))
+                                .foregroundColor(Color(hex: "B3B3B3"))
 
                             Text(movie.rating)
-                                .font(.caption2.bold())
+                                .font(.lcBold(10.5))
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 2)
-                                .background(Color.white.opacity(0.22))
-                                .cornerRadius(3)
+                                .background(Color(hex: "333333"))
+                                .cornerRadius(2.5)
 
                             Text(movie.infoSummary(l10n))
-                                .font(.subheadline)
-                                .foregroundColor(.white.opacity(0.85))
+                                .font(.lcRegular(13))
+                                .foregroundColor(Color(hex: "B3B3B3"))
 
                             if movie.hasDolbyVision {
                                 HStack(spacing: 2) {
                                     Image(systemName: "d.square.fill")
-                                        .font(.caption2)
-                                    Text("Dolby VISION")
-                                        .font(.system(size: 9, weight: .bold))
+                                        .font(.system(size: 10))
+                                    Text("VISION")
+                                        .font(.system(size: 9, weight: .heavy))
                                 }
-                                .foregroundColor(.white.opacity(0.85))
+                                .foregroundColor(Color(hex: "B3B3B3"))
                             }
 
                             Text("HD")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundColor(.white.opacity(0.9))
+                                .font(.system(size: 9.5, weight: .bold))
+                                .foregroundColor(Color(hex: "D4D4D4"))
                                 .padding(.horizontal, 4)
                                 .padding(.vertical, 1)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 2)
-                                        .stroke(Color.white.opacity(0.55), lineWidth: 1)
+                                        .stroke(Color(hex: "737373"), lineWidth: 1)
                                 )
                         }
 
                         if !movie.tagline.isEmpty {
                             Text(movie.tagline)
-                                .font(.system(size: 15, weight: .bold))
+                                .font(.lcSemiBold(14.5))
                                 .foregroundColor(.white)
                         }
 
-                        // 2 nút chính dạng Pill giống hệt ảnh #3
-                        VStack(spacing: 10) {
+                        // 2 nút chính dạng chữ nhật bo 4.5pt chuẩn Netflix iOS
+                        VStack(spacing: 8) {
+                            let canPlay = resumeReq != nil || movie.youtubeTrailerID != nil
                             Button {
                                 if let req = resumeReq {
                                     onPlayRequest(req)
+                                } else if movie.youtubeTrailerID != nil {
+                                    playTrailer(for: movie)
                                 }
                             } label: {
                                 HStack(spacing: 8) {
                                     Image(systemName: "play.fill")
                                         .font(.system(size: 15))
                                     Text(watchedSec > 1 ? l10n.resumeWatch : l10n.play)
-                                        .font(.system(size: 16, weight: .bold))
+                                        .font(.lcSemiBold(15.5))
                                 }
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 13)
-                                .background(resumeReq == nil ? Color.gray : Color.white)
+                                .frame(height: 44)
+                                .background(canPlay ? Color.white : Color(hex: "555555"))
                                 .foregroundColor(.black)
-                                .clipShape(Capsule())
+                                .clipShape(RoundedRectangle(cornerRadius: 4.5, style: .continuous))
                             }
-                            .disabled(resumeReq == nil)
+                            .buttonStyle(LiquidGlassPressStyle())
+                            .disabled(!canPlay)
 
                             Button {
                                 store.toggleDownload(movie)
@@ -184,62 +222,70 @@ struct DetailView: View {
                                     Image(systemName: isDownloaded ? "checkmark" : "arrow.down.to.line")
                                         .font(.system(size: 15, weight: .semibold))
                                     Text(downloadButtonTitle(movie: movie, activeEpisode: activeEpisode, isDownloaded: isDownloaded, l10n: l10n))
-                                        .font(.system(size: 16, weight: .bold))
+                                        .font(.lcSemiBold(15.5))
                                 }
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 13)
+                                .frame(height: 44)
+                                .background(Color(hex: "2B2B2B"))
                                 .foregroundColor(.white)
-                                .liquidGlassCapsule(tint: .white, tintOpacity: 0.10, darkBackdrop: 0.42, shadowRadius: 8)
+                                .clipShape(RoundedRectangle(cornerRadius: 4.5, style: .continuous))
                             }
                             .buttonStyle(LiquidGlassPressStyle())
                         }
+                        .padding(.top, 2)
 
-                        // Thanh tiến độ tập hiện tại (ảnh #3: P3:T6 Mọi thứ đều lu mờ + thanh đỏ + còn 34p)
+                        // Thanh tiến độ tập hiện tại
                         if let ep = activeEpisode {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text("\(ep.shortCode) \(ep.title)")
-                                    .font(.system(size: 15, weight: .bold))
+                                    .font(.lcBold(14))
                                     .foregroundColor(.white)
 
                                 HStack(spacing: 10) {
                                     GeometryReader { geo in
                                         ZStack(alignment: .leading) {
-                                            Capsule().fill(Color.white.opacity(0.25))
-                                            Capsule()
+                                            Rectangle().fill(Color(hex: "4D4D4D"))
+                                            Rectangle()
                                                 .fill(Color.lcRed)
                                                 .frame(width: geo.size.width * max(0.05, watchedFraction))
                                         }
                                     }
-                                    .frame(height: 3.5)
+                                    .frame(height: 3)
 
                                     Text(l10n.timeLeftMinutes(remainingMin))
-                                        .font(.caption)
-                                        .foregroundColor(.white.opacity(0.75))
+                                        .font(.lcRegular(12))
+                                        .foregroundColor(Color(hex: "A3A3A3"))
                                 }
                             }
                             .padding(.top, 4)
                         }
 
-                        // Mô tả nội dung + Diễn viên + Tác giả
+                        // Mô tả nội dung trực tiếp trên nền đen chuẩn Netflix (không bọc khung kính)
                         Text(movie.overview)
-                            .font(.system(size: 14))
+                            .font(.lcRegular(13.5))
+                            .lineSpacing(3)
                             .foregroundColor(.white.opacity(0.92))
                             .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 2)
 
-                        VStack(alignment: .leading, spacing: 3) {
-                            if !movie.cast.isEmpty {
-                                Text("\(l10n.castLabel): \(movie.cast)")
-                                    .font(.caption)
-                                    .foregroundColor(.white.opacity(0.58))
-                            }
-                            if !movie.creator.isEmpty {
-                                Text("\(l10n.creatorLabel): \(movie.creator)")
-                                    .font(.caption)
-                                    .foregroundColor(.white.opacity(0.58))
+                        if !movie.cast.isEmpty || !movie.creator.isEmpty {
+                            VStack(alignment: .leading, spacing: 3) {
+                                if !movie.cast.isEmpty {
+                                    Text("\(l10n.castLabel): \(movie.cast)")
+                                        .font(.lcRegular(12))
+                                        .foregroundColor(Color.lcMuted)
+                                        .lineLimit(2)
+                                }
+                                if !movie.creator.isEmpty {
+                                    Text("\(l10n.creatorLabel): \(movie.creator)")
+                                        .font(.lcRegular(12))
+                                        .foregroundColor(Color.lcMuted)
+                                        .lineLimit(1)
+                                }
                             }
                         }
 
-                        // Thanh 4 nút tương tác (Danh sách | Xếp hạng | Chia sẻ | Tải mùa)
+                        // Thanh 4 nút tương tác căn trái chuẩn Netflix
                         HStack(alignment: .top, spacing: 0) {
                             actionIconButton(
                                 icon: store.isInList(movie) ? "checkmark" : "plus",
@@ -267,11 +313,11 @@ struct DetailView: View {
                             } label: {
                                 VStack(spacing: 6) {
                                     Image(systemName: ratingIconName(userRating))
-                                        .font(.system(size: 22))
+                                        .font(.system(size: 21))
                                         .foregroundColor(userRating == nil ? .white : .lcRed)
                                     Text(l10n.rate)
-                                        .font(.caption2)
-                                        .foregroundColor(.white.opacity(0.75))
+                                        .font(.lcRegular(11))
+                                        .foregroundColor(Color(hex: "A3A3A3"))
                                 }
                                 .frame(maxWidth: .infinity)
                             }
@@ -279,11 +325,11 @@ struct DetailView: View {
                             ShareLink(item: "\(movie.title) — LyCute") {
                                 VStack(spacing: 6) {
                                     Image(systemName: "paperplane")
-                                        .font(.system(size: 21))
+                                        .font(.system(size: 20))
                                         .foregroundColor(.white)
                                     Text(l10n.share)
-                                        .font(.caption2)
-                                        .foregroundColor(.white.opacity(0.75))
+                                        .font(.lcRegular(11))
+                                        .foregroundColor(Color(hex: "A3A3A3"))
                                 }
                                 .frame(maxWidth: .infinity)
                             }
@@ -301,16 +347,15 @@ struct DetailView: View {
                                 }
                             }
                         }
-                        .padding(.top, 6)
+                        .padding(.top, 10)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 14)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 12)
 
-                    // Thanh Tab dưới (vạch đỏ ở TRÊN giống hệt ảnh #3!)
+                    // Thanh Tab dưới (vạch đỏ ở TRÊN chuẩn Netflix)
                     tabHeaderRow(for: movie, l10n: l10n)
-                        .padding(.top, 18)
+                        .padding(.top, 16)
 
-                    // Nội dung từng tab
                     Group {
                         if selectedTab == .episodes && movie.type == .series {
                             episodesTabContent(for: movie, l10n: l10n)
@@ -332,54 +377,74 @@ struct DetailView: View {
         }
     }
 
-    // MARK: - Preview Header (Ảnh #1 & #3)
+    // MARK: - Preview Header 16:9
 
     private func previewHeader(for movie: Movie, progress: Double, onPlay: @escaping () -> Void) -> some View {
         ZStack {
             LinearGradient(colors: movie.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
 
-            if let url = movie.backdropURL {
-                AsyncImage(url: url) { phase in
-                    if case .success(let image) = phase {
-                        image.resizable().scaledToFill()
-                    }
-                }
-            }
+            SmartArtworkImage(
+                localFilename: movie.effectiveBannerLocalFile,
+                remoteURL: movie.backdropURL
+            )
 
-            LinearGradient(colors: [.black.opacity(0.25), .clear, .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [.black.opacity(0.25), .clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
 
-            // Top-right Cast + Close buttons
             VStack {
-                HStack {
+                HStack(spacing: 10) {
                     Spacer()
                     Button {} label: {
                         Image(systemName: "airplayvideo")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(.white)
-                            .liquidGlassCircle(size: 38, tint: .white, tintOpacity: 0.12, darkBackdrop: 0.36)
+                            .frame(width: 32, height: 32)
+                            .background(Color.black.opacity(0.68))
+                            .clipShape(Circle())
                     }
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.system(size: 14, weight: .bold))
                             .foregroundColor(.white)
-                            .liquidGlassCircle(size: 38, tint: .white, tintOpacity: 0.12, darkBackdrop: 0.36)
+                            .frame(width: 32, height: 32)
+                            .background(Color.black.opacity(0.68))
+                            .clipShape(Circle())
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.top, 12)
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
 
                 Spacer()
 
-                // Bottom caption + Mute toggle + thin red progress line
                 HStack(alignment: .bottom) {
+                    if movie.hasTrailer {
+                        Button {
+                            playTrailer(for: movie)
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 11))
+                                    .foregroundColor(.white)
+                                Text(store.l10n.watchTrailer)
+                                    .font(.lcSemiBold(12))
+                                    .foregroundColor(.white)
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Color.black.opacity(0.72))
+                            .cornerRadius(4)
+                        }
+                        .buttonStyle(.plain)
+                    }
                     Spacer()
                     Button {
                         isMuted.toggle()
                     } label: {
                         Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                            .font(.system(size: 13))
+                            .font(.system(size: 12))
                             .foregroundColor(.white)
-                            .liquidGlassCircle(size: 32, tint: .white, tintOpacity: 0.12, darkBackdrop: 0.42)
+                            .frame(width: 30, height: 30)
+                            .background(Color.black.opacity(0.72))
+                            .clipShape(Circle())
                     }
                 }
                 .padding(.horizontal, 12)
@@ -387,7 +452,7 @@ struct DetailView: View {
 
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
-                        Rectangle().fill(Color.white.opacity(0.22))
+                        Rectangle().fill(Color.white.opacity(0.24))
                         Rectangle()
                             .fill(Color.lcRed)
                             .frame(width: geo.size.width * progress)
@@ -396,13 +461,13 @@ struct DetailView: View {
                 .frame(height: 2.5)
             }
         }
-        .frame(height: 225)
+        .frame(height: 222)
         .frame(maxWidth: .infinity)
         .clipped()
         .onTapGesture(perform: onPlay)
     }
 
-    // MARK: - Tabs & Episodes (Ảnh #1 & #3)
+    // MARK: - Tabs & Episodes (Netflix Flat Black Layout)
 
     private func tabHeaderRow(for movie: Movie, l10n: L10n) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -413,10 +478,10 @@ struct DetailView: View {
                 detailTabButton(title: l10n.tabSimilar, tab: .similar)
                 detailTabButton(title: l10n.tabTrailers, tab: .trailers)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
         }
         .overlay(alignment: .top) {
-            Rectangle().fill(Color.white.opacity(0.14)).frame(height: 0.6)
+            Rectangle().fill(Color(hex: "262626")).frame(height: 1)
         }
     }
 
@@ -430,10 +495,10 @@ struct DetailView: View {
             VStack(spacing: 10) {
                 Rectangle()
                     .fill(isSelected ? Color.lcRed : Color.clear)
-                    .frame(height: 3.5)
+                    .frame(height: 4)
                 Text(title)
-                    .font(.system(size: 15, weight: isSelected ? .bold : .medium))
-                    .foregroundColor(isSelected ? .white : .white.opacity(0.55))
+                    .font(isSelected ? .lcBold(14.5) : .lcMedium(14.5))
+                    .foregroundColor(isSelected ? .white : Color.lcMuted)
             }
         }
         .buttonStyle(.plain)
@@ -441,8 +506,7 @@ struct DetailView: View {
 
     private func episodesTabContent(for movie: Movie, l10n: L10n) -> some View {
         let seasonEps = movie.episodes(inSeason: selectedSeason)
-        return VStack(alignment: .leading, spacing: 14) {
-            // Season dropdown pill + Info (i) icon (Ảnh #1)
+        return VStack(alignment: .leading, spacing: 18) {
             HStack {
                 Menu {
                     ForEach(movie.seasons, id: \.self) { season in
@@ -453,14 +517,15 @@ struct DetailView: View {
                 } label: {
                     HStack(spacing: 8) {
                         Text(l10n.seasonLabel(selectedSeason))
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.lcSemiBold(14.5))
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.system(size: 11, weight: .bold))
                     }
                     .foregroundColor(.white)
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
-                    .liquidGlassCapsule(tint: .white, tintOpacity: 0.08, darkBackdrop: 0.42, shadowRadius: 6)
+                    .padding(.vertical, 8)
+                    .background(Color(hex: "262626"))
+                    .cornerRadius(4.5)
                 }
 
                 Spacer()
@@ -469,15 +534,16 @@ struct DetailView: View {
                     showSeasonInfo = true
                 } label: {
                     Image(systemName: "info.circle.fill")
-                        .font(.system(size: 22))
+                        .font(.system(size: 20))
                         .foregroundColor(.white)
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
 
-            // Danh sách từng tập (Ảnh #1)
-            VStack(spacing: 18) {
+            // Danh sách từng tập phẳng trực tiếp trên nền đen chuẩn Netflix
+            VStack(spacing: 20) {
                 ForEach(seasonEps) { ep in
+                    let epFraction = store.progressFraction(for: movie, episode: ep)
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(spacing: 12) {
                             Button {
@@ -494,21 +560,22 @@ struct DetailView: View {
                                 LandscapeThumbView(
                                     movie: movie,
                                     imageURL: ep.thumbnailURL,
-                                    width: 132,
+                                    width: 130,
                                     height: 74,
-                                    showPlayCenter: true
+                                    showPlayCenter: true,
+                                    progress: epFraction > 0.01 ? epFraction : nil
                                 )
                             }
                             .buttonStyle(.plain)
 
-                            VStack(alignment: .leading, spacing: 4) {
+                            VStack(alignment: .leading, spacing: 3) {
                                 Text("\(ep.number). \(ep.title)")
-                                    .font(.system(size: 15, weight: .bold))
+                                    .font(.lcSemiBold(14.5))
                                     .foregroundColor(.white)
                                     .lineLimit(2)
                                 Text(ep.duration)
-                                    .font(.caption)
-                                    .foregroundColor(.white.opacity(0.6))
+                                    .font(.lcRegular(12))
+                                    .foregroundColor(Color.lcMuted)
                             }
 
                             Spacer()
@@ -519,18 +586,20 @@ struct DetailView: View {
                                 Image(systemName: "arrow.down.to.line")
                                     .font(.system(size: 18))
                                     .foregroundColor(.white)
+                                    .padding(6)
                             }
                             .buttonStyle(.plain)
                         }
 
                         if !ep.overview.isEmpty {
                             Text(ep.overview)
-                                .font(.system(size: 13))
-                                .foregroundColor(.white.opacity(0.75))
+                                .font(.lcRegular(12.5))
+                                .lineSpacing(2)
+                                .foregroundColor(Color(hex: "9E9E9E"))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 14)
                 }
             }
         }
@@ -539,43 +608,80 @@ struct DetailView: View {
     private func similarTabContent(for movie: Movie) -> some View {
         let others = store.movies.filter { $0.id != movie.id }
         let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
-        return LazyVGrid(columns: columns, spacing: 10) {
+        return LazyVGrid(columns: columns, spacing: 8) {
             ForEach(others) { other in
                 Button {
                     if let req = store.resumeRequest(for: other) {
                         onPlayRequest(req)
                     }
                 } label: {
-                    PosterView(movie: other, width: 112, heightRatio: 1.48)
+                    PosterView(movie: other, width: 112, heightRatio: 1.46, cornerRadius: 4)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
     }
 
     private func trailersTabContent(for movie: Movie, l10n: L10n) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Button {
-                store.markTrailerWatched(movie)
-                if let req = store.resumeRequest(for: movie) {
-                    onPlayRequest(req)
-                }
-            } label: {
-                VStack(alignment: .leading, spacing: 8) {
-                    LandscapeThumbView(movie: movie, width: UIScreen.main.bounds.width - 32, height: 190, showPlayCenter: true)
-                    Text("Trailer: \(movie.title)")
-                        .font(.subheadline.bold())
-                        .foregroundColor(.white)
-                    if !movie.tagline.isEmpty {
-                        Text(movie.tagline)
-                            .font(.caption)
-                            .foregroundColor(.white.opacity(0.68))
+            if movie.hasTrailer {
+                Button {
+                    playTrailer(for: movie)
+                } label: {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ZStack(alignment: .topLeading) {
+                            LandscapeThumbView(
+                                movie: movie,
+                                imageURL: movie.youtubeThumbnailURL,
+                                width: UIScreen.main.bounds.width - 28,
+                                height: 196,
+                                showPlayCenter: true
+                            )
+                            if movie.youtubeTrailerID != nil {
+                                Label(l10n.youtubeTrailer, systemImage: "play.rectangle.fill")
+                                    .font(.lcBold(10))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3.5)
+                                    .background(Color.lcRed)
+                                    .cornerRadius(3)
+                                    .padding(10)
+                            }
+                        }
+                        Text("\(l10n.watchTrailer): \(movie.title)")
+                            .font(.lcSemiBold(14.5))
+                            .foregroundColor(.white)
+                        if !movie.tagline.isEmpty {
+                            Text(movie.tagline)
+                                .font(.lcRegular(12.5))
+                                .foregroundColor(Color.lcMuted)
+                        }
                     }
                 }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 14)
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(l10n.noTrailerYet)
+                        .font(.lcRegular(14))
+                        .foregroundColor(Color.lcMuted)
+                    if store.isAdmin {
+                        Button {
+                            showEditor = true
+                        } label: {
+                            Label(l10n.editMovie, systemImage: "plus.circle.fill")
+                                .font(.lcSemiBold(13))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .background(Color.lcRed)
+                                .cornerRadius(4.5)
+                        }
+                    }
+                }
+                .padding(.horizontal, 14)
             }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 16)
         }
     }
 
@@ -583,11 +689,11 @@ struct DetailView: View {
         Button(action: action) {
             VStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(.system(size: 22))
+                    .font(.system(size: 21))
                     .foregroundColor(.white)
                 Text(title)
-                    .font(.caption2)
-                    .foregroundColor(.white.opacity(0.75))
+                    .font(.lcRegular(11))
+                    .foregroundColor(Color(hex: "A3A3A3"))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
             }

@@ -27,6 +27,8 @@ final class Store: ObservableObject {
     @Published private(set) var currentUserId: UUID?
     @Published private(set) var language: AppLanguage = .vi
     @Published private(set) var appIcon: AppIconOption = .classic
+    @Published var isSyncingAPI: Bool = false
+    @Published var apiStatusMessage: String?
 
     private let dbURL: URL
     private let passwordSalt = "LyCute.v3.Salt"
@@ -43,6 +45,9 @@ final class Store: ObservableObject {
 
         load()
         ensureBootstrapData()
+        Task { [weak self] in
+            await self?.autoSyncAppleMoviesIfNeeded()
+        }
     }
 
     // MARK: - Ngôn ngữ & Biểu tượng ứng dụng (5 logo)
@@ -306,6 +311,101 @@ final class Store: ObservableObject {
         save()
     }
 
+    /// Nhập hàng loạt phim từ API (bỏ qua phim trùng tên) và trả về số phim mới thêm.
+    @MainActor
+    @discardableResult
+    func mergeImportedMovies(_ imported: [Movie], prepend: Bool = true) -> Int {
+        var existingTitles = Set(movies.map { $0.title.lowercased() })
+        var addedCount = 0
+        let ordered = prepend ? imported.reversed() : imported
+        for item in ordered {
+            let key = item.title.lowercased()
+            guard !existingTitles.contains(key) else { continue }
+            existingTitles.insert(key)
+            if prepend {
+                movies.insert(item, at: 0)
+            } else {
+                movies.append(item)
+            }
+            addedCount += 1
+        }
+        if addedCount > 0 { save() }
+        return addedCount
+    }
+
+    /// Tự động xóa phim mẫu không có video thật, nạp 15 Phim Việt YouTube chính chủ + 10 thể loại Apple Movies VN.
+    @MainActor
+    func autoSyncAppleMoviesIfNeeded() async {
+        let fakeHosts = ["test-streams.mux.dev", "commondatastorage.googleapis.com"]
+        let before = movies.count
+        movies.removeAll { movie in
+            if movie.youtubeTrailerID != nil { return false }
+            let isFakeSingle = movie.type == .single && movie.localVideoFilename.isEmpty
+                && (movie.videoURLString.isEmpty || fakeHosts.contains(where: { movie.videoURLString.contains($0) }))
+            let isFakeSeries = movie.type == .series
+                && movie.episodes.allSatisfy { ep in
+                    ep.localVideoFilename.isEmpty && (ep.videoURLString.isEmpty || fakeHosts.contains(where: { ep.videoURLString.contains($0) }))
+                }
+            return isFakeSingle || isFakeSeries
+        }
+        if movies.count != before { save() }
+
+        let hasOfficialVN = movies.contains { $0.tags.contains("Phim Việt") && $0.youtubeTrailerID != nil }
+        if !hasOfficialVN {
+            let _ = mergeImportedMovies(MovieAPIService.vietnameseOfficialYouTubeCatalog(), prepend: true)
+        }
+
+        let remoteCount = movies.filter { $0.posterURLString.contains("mzstatic.com") }.count
+        guard remoteCount < 20 else { return }
+        await syncAppleTopMovies(country: "vn", silent: true)
+    }
+
+    @MainActor
+    func syncAppleTopMovies(country: String = "vn", silent: Bool = false) async {
+        isSyncingAPI = true
+        if !silent { apiStatusMessage = nil }
+        defer { isSyncingAPI = false }
+        do {
+            let fetched = try await MovieAPIService.fetchAppleMoviesAllGenres(country: country, perGenreLimit: 12)
+            let count = mergeImportedMovies(fetched, prepend: true)
+            if !silent {
+                apiStatusMessage = language == .vi
+                    ? "Đã đồng bộ \(count) phim đa thể loại (10 thể loại) từ Apple Movies \(country.uppercased())."
+                    : "Synced \(count) movies across 10 genres from Apple Movies \(country.uppercased())."
+            }
+        } catch {
+            if !silent {
+                apiStatusMessage = error.localizedDescription
+            }
+        }
+    }
+
+    @MainActor
+    func importTVMazeSeries(_ show: OnlineSeriesResult) async -> Result<Movie, StoreError> {
+        isSyncingAPI = true
+        defer { isSyncingAPI = false }
+        do {
+            let movie = try await MovieAPIService.fetchTVMazeSeriesAsMovie(show: show)
+            let _ = mergeImportedMovies([movie], prepend: true)
+            return .success(movie)
+        } catch {
+            return .failure(.message(error.localizedDescription))
+        }
+    }
+
+    @MainActor
+    func importCustomAPI(urlString: String) async -> Result<Int, StoreError> {
+        isSyncingAPI = true
+        defer { isSyncingAPI = false }
+        do {
+            let fetched = try await MovieAPIService.importFromCustomURL(urlString)
+            let count = mergeImportedMovies(fetched, prepend: true)
+            return .success(count)
+        } catch {
+            return .failure(.message(error.localizedDescription))
+        }
+    }
+
     func updateMovie(_ movie: Movie) {
         guard isAdmin, let idx = movies.firstIndex(where: { $0.id == movie.id }) else { return }
         var item = movie
@@ -316,6 +416,14 @@ final class Store: ObservableObject {
 
     func deleteMovie(_ id: UUID) {
         guard isAdmin else { return }
+        if let existing = movies.first(where: { $0.id == id }) {
+            LocalImageStore.deleteImage(filename: existing.localBannerFilename)
+            LocalImageStore.deleteImage(filename: existing.localPosterFilename)
+            LocalVideoStore.deleteVideo(filename: existing.localVideoFilename)
+            for ep in existing.episodes {
+                LocalVideoStore.deleteVideo(filename: ep.localVideoFilename)
+            }
+        }
         movies.removeAll { $0.id == id }
         for i in accounts.indices {
             accounts[i].myList.removeAll { $0 == id }
@@ -323,6 +431,15 @@ final class Store: ObservableObject {
             accounts[i].watchedTrailers.removeAll { $0 == id }
         }
         save()
+    }
+
+    func trailerRequest(for movie: Movie) -> TrailerPlaybackRequest? {
+        guard movie.hasTrailer else { return nil }
+        return TrailerPlaybackRequest(
+            movieId: movie.id,
+            movieTitle: movie.title,
+            trailerURLString: movie.trailerURLString.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
     }
 
     // MARK: - Tương tác người dùng (Danh sách, Tải xuống, Xếp hạng, Tiếp tục xem)

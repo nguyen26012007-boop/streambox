@@ -3,7 +3,7 @@ import AVKit
 import AVFoundation
 import UIKit
 
-/// Lớp hiển thị AVPlayerLayer thuần không kèm nút mặc định của iOS để phủ trọn vẹn giao diện Netflix giống ảnh #2.
+/// Lớp hiển thị AVPlayerLayer thuần không kèm nút mặc định của iOS để phủ trọn vẹn giao diện Netflix Player.
 struct VideoSurfaceView: UIViewRepresentable {
     let player: AVPlayer
     let videoGravity: AVLayerVideoGravity
@@ -27,11 +27,11 @@ struct VideoSurfaceView: UIViewRepresentable {
     }
 }
 
-/// Trình phát video phong cách Netflix giống ảnh #2:
-/// - Trên cùng: X đóng + tiêu đề tập, 3 nút đánh giá (👎 👍 👍👍), Cast / Fit-Fill / Khóa màn hình
-/// - Trái: Thanh trượt độ sáng màn hình dọc kèm biểu tượng mặt trời
-/// - Giữa: Tua lùi 10s — Phát/Tạm dừng — Tua tới 10s
-/// - Dưới cùng: Thanh tua đỏ + thời gian còn lại + 5 nút (Lưu, Tốc độ, Các tập, Âm thanh & phụ đề, Tập tiếp theo)
+/// Trình phát video chuẩn Netflix iOS 100%:
+/// - Trên cùng: X đóng + tiêu đề tập căn giữa + Cast / Phóng to màn hình
+/// - Trái: Thanh trượt độ sáng dọc siêu mảnh 3.5pt kèm biểu tượng mặt trời trắng đơn sắc
+/// - Giữa: Tua lùi 10s — Phát/Tạm dừng lớn — Tua tới 10s
+/// - Dưới cùng: Thanh tua đỏ siêu mảnh 3pt + thời gian còn lại + đúng 1 hàng 5 nút gọn đều (Tốc độ, Khóa, Các tập, Âm thanh & P.đề, Tập tiếp theo)
 struct PlayerView: View {
     let initialRequest: PlaybackRequest
 
@@ -51,6 +51,7 @@ struct PlayerView: View {
     @State private var playbackRate: Float = 1.0
     @State private var timeObserver: Any?
 
+    @State private var showSpeedBar = false
     @State private var showEpisodesSheet = false
     @State private var showAudioSubsSheet = false
     @State private var toastMessage: String?
@@ -82,8 +83,12 @@ struct PlayerView: View {
             .ignoresSafeArea()
             .contentShape(Rectangle())
             .onTapGesture {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    showControls.toggle()
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    if showSpeedBar {
+                        showSpeedBar = false
+                    } else {
+                        showControls.toggle()
+                    }
                 }
             }
 
@@ -99,13 +104,13 @@ struct PlayerView: View {
                 VStack {
                     Spacer()
                     Text(toast)
-                        .font(.caption.bold())
+                        .font(.lcSemiBold(12.5))
                         .foregroundColor(.white)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(Color.black.opacity(0.8))
-                        .clipShape(Capsule())
-                        .padding(.bottom, 90)
+                        .background(Color.black.opacity(0.85))
+                        .cornerRadius(4)
+                        .padding(.bottom, 96)
                 }
                 .transition(.opacity)
             }
@@ -125,36 +130,68 @@ struct PlayerView: View {
         }
     }
 
-    // MARK: - Controls Overlay (Ảnh #2)
+    // MARK: - Controls Overlay (100% Authentic Netflix iOS Player)
 
     private func controlsOverlay(_ l10n: L10n) -> some View {
         let currentRating = currentMovie.flatMap { store.rating(for: $0) }
         return ZStack {
-            Color.black.opacity(0.38).ignoresSafeArea()
-                .allowsHitTesting(false)
+            LinearGradient(
+                stops: [
+                    .init(color: .black.opacity(0.75), location: 0.0),
+                    .init(color: .black.opacity(0.22), location: 0.35),
+                    .init(color: .black.opacity(0.22), location: 0.65),
+                    .init(color: .black.opacity(0.88), location: 1.0)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
 
             VStack(spacing: 0) {
-                // TOP BAR
-                HStack(spacing: 14) {
-                    Button {
-                        saveProgressAndCleanup()
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 22, weight: .medium))
+                // TOP BAR: Close + Centered Title + Cast / Aspect-Fill
+                VStack(spacing: 14) {
+                    ZStack {
+                        Text(currentRequest.displayTitle)
+                            .font(.lcSemiBold(14.5))
                             .foregroundColor(.white)
+                            .lineLimit(1)
+                            .padding(.horizontal, 78)
+
+                        HStack {
+                            Button {
+                                saveProgressAndCleanup()
+                                dismiss()
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 20, weight: .regular))
+                                    .foregroundColor(.white)
+                                    .frame(width: 36, height: 36)
+                            }
+                            .buttonStyle(.plain)
+
+                            Spacer()
+
+                            HStack(spacing: 16) {
+                                Image(systemName: "airplayvideo")
+                                    .font(.system(size: 18, weight: .regular))
+                                    .foregroundColor(.white)
+
+                                Button {
+                                    fillScreen.toggle()
+                                } label: {
+                                    Image(systemName: fillScreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                                        .font(.system(size: 16, weight: .medium))
+                                        .foregroundColor(.white)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
                     }
 
-                    Text(currentRequest.displayTitle)
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-
-                    Spacer()
-
-                    // 3 nút đánh giá tròn ở giữa trên cùng (giống ảnh #2)
+                    // 3 nút đánh giá đơn sắc tinh tế (không dùng màu vàng/emoji)
                     if let movie = currentMovie {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             ratingCircle(icon: "hand.thumbsdown", active: currentRating == .dislike) {
                                 store.setRating(.dislike, for: movie)
                             }
@@ -166,53 +203,24 @@ struct PlayerView: View {
                             }
                         }
                     }
-
-                    Spacer()
-
-                    // Cast + Aspect Fill + Lock
-                    HStack(spacing: 18) {
-                        Image(systemName: "airplayvideo")
-                            .font(.system(size: 19))
-                            .foregroundColor(.white)
-
-                        Button {
-                            fillScreen.toggle()
-                        } label: {
-                            Image(systemName: fillScreen ? "arrow.down.right.and.arrow.up.left" : "rectangle.arrowtriangle.2.outward")
-                                .font(.system(size: 18))
-                                .foregroundColor(.white)
-                        }
-
-                        Button {
-                            withAnimation { isLocked = true }
-                        } label: {
-                            Image(systemName: "lock")
-                                .font(.system(size: 19))
-                                .foregroundColor(.white)
-                        }
-                    }
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 16)
+                .padding(.horizontal, 16)
+                .padding(.top, 14)
 
                 Spacer()
 
-                // CENTER CONTROLS + LEFT BRIGHTNESS BAR
+                // CENTER: Vertical Thin Brightness Bar (left) + Netflix -10 / Pause / +10
                 ZStack {
-                    // Thanh chỉnh độ sáng bên trái (Ảnh #2)
                     HStack {
                         VStack(spacing: 10) {
-                            Image(systemName: "sun.max")
-                                .font(.system(size: 18))
-                                .foregroundColor(.white)
                             GeometryReader { geo in
                                 ZStack(alignment: .bottom) {
                                     Capsule()
-                                        .fill(Color.white.opacity(0.3))
-                                        .frame(width: 4)
+                                        .fill(Color.white.opacity(0.28))
+                                        .frame(width: 3.5)
                                     Capsule()
                                         .fill(Color.white)
-                                        .frame(width: 4, height: geo.size.height * CGFloat(max(0.05, min(1, brightness))))
+                                        .frame(width: 3.5, height: geo.size.height * CGFloat(max(0.06, min(1, brightness))))
                                 }
                                 .frame(maxWidth: .infinity)
                                 .contentShape(Rectangle())
@@ -226,19 +234,23 @@ struct PlayerView: View {
                                         }
                                 )
                             }
-                            .frame(width: 28, height: 120)
+                            .frame(width: 28, height: 112)
+
+                            Image(systemName: "sun.max")
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundColor(.white.opacity(0.9))
                         }
-                        .padding(.leading, 18)
+                        .padding(.leading, 14)
                         Spacer()
                     }
 
-                    // Nút tua lùi 10s — Pause/Play — Tua tới 10s
-                    HStack(spacing: 56) {
+                    HStack(spacing: 52) {
                         Button { seekBy(-10) } label: {
                             Image(systemName: "gobackward.10")
                                 .font(.system(size: 36, weight: .light))
                                 .foregroundColor(.white)
                         }
+                        .buttonStyle(.plain)
 
                         Button { togglePlayPause() } label: {
                             Image(systemName: isPlaying ? "pause.fill" : "play.fill")
@@ -246,36 +258,68 @@ struct PlayerView: View {
                                 .foregroundColor(.white)
                                 .frame(width: 56, height: 56)
                         }
+                        .buttonStyle(.plain)
 
                         Button { seekBy(10) } label: {
                             Image(systemName: "goforward.10")
                                 .font(.system(size: 36, weight: .light))
                                 .foregroundColor(.white)
                         }
+                        .buttonStyle(.plain)
                     }
                 }
 
                 Spacer()
 
-                // BOTTOM SCRUBBER + 5-ACTION BAR (Ảnh #2)
+                // OPTIONAL INLINE SPEED SELECTOR BAR
+                if showSpeedBar {
+                    HStack(spacing: 6) {
+                        ForEach(rates, id: \.self) { r in
+                            let selected = abs(playbackRate - r) < 0.01
+                            Button {
+                                playbackRate = r
+                                if isPlaying { player.rate = r }
+                                withAnimation { showSpeedBar = false }
+                                showToast("\(l10n.speed): \(formatRate(r))")
+                            } label: {
+                                Text(formatRate(r))
+                                    .font(.lcBold(12.5))
+                                    .foregroundColor(selected ? .black : .white)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 7)
+                                    .background(selected ? Color.white : Color(hex: "262626"))
+                                    .cornerRadius(4)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(6)
+                    .background(Color(hex: "141414").opacity(0.95))
+                    .cornerRadius(8)
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 10)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                }
+
+                // BOTTOM SCRUBBER + SINGLE-ROW 5-ACTION BAR (Không bao giờ rớt dòng!)
                 VStack(spacing: 14) {
-                    // Thanh tua đỏ + thời gian còn lại
+                    // Thanh tua đỏ siêu mảnh 3pt + thời gian còn lại
                     HStack(spacing: 12) {
                         GeometryReader { geo in
                             let ratio = duration > 0 ? min(1, max(0, currentTime / duration)) : 0
                             ZStack(alignment: .leading) {
                                 Capsule()
-                                    .fill(Color.white.opacity(0.32))
-                                    .frame(height: 4)
+                                    .fill(Color.white.opacity(0.28))
+                                    .frame(height: 3)
                                 Capsule()
                                     .fill(Color.lcRed)
-                                    .frame(width: geo.size.width * ratio, height: 4)
+                                    .frame(width: geo.size.width * ratio, height: 3)
                                 Circle()
                                     .fill(Color.lcRed)
-                                    .frame(width: 16, height: 16)
-                                    .offset(x: max(0, geo.size.width * ratio - 8))
+                                    .frame(width: 13, height: 13)
+                                    .offset(x: max(0, geo.size.width * ratio - 6.5))
                             }
-                            .frame(height: 24)
+                            .frame(height: 22)
                             .contentShape(Rectangle())
                             .gesture(
                                 DragGesture(minimumDistance: 0)
@@ -293,49 +337,55 @@ struct PlayerView: View {
                                     }
                             )
                         }
-                        .frame(height: 24)
+                        .frame(height: 22)
 
                         Text(formatTime(max(0, duration - currentTime)))
-                            .font(.caption.monospacedDigit())
-                            .foregroundColor(.white)
+                            .font(.system(size: 12, weight: .medium, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.92))
                             .frame(minWidth: 44, alignment: .trailing)
                     }
 
-                    // 5 nút chức năng dưới cùng nằm trong thanh Liquid Glass nổi
-                    HStack(spacing: 14) {
-                        bottomAction(icon: "scissors", label: l10n.saveClip) {
-                            if let m = currentMovie {
-                                if !store.isInList(m) { store.toggleList(m) }
-                                showToast(store.language == .vi ? "Đã lưu vào Danh sách" : "Saved to My List")
+                    // 1 hàng ngang cân đối chuẩn Netflix iOS (Icon trên + nhãn gọn dưới)
+                    HStack(spacing: 4) {
+                        bottomStackedAction(icon: "gauge.with.dots.needle.67percent", label: "\(l10n.speed) (\(formatRate(playbackRate)))") {
+                            withAnimation(.easeInOut(duration: 0.16)) {
+                                showSpeedBar.toggle()
                             }
                         }
 
-                        bottomAction(icon: "speedometer", label: "\(l10n.speed) (\(formatRate(playbackRate)))") {
-                            cycleSpeed()
+                        bottomStackedAction(icon: "lock", label: store.language == .vi ? "Khóa" : "Lock") {
+                            withAnimation { isLocked = true }
                         }
 
                         if let movie = currentMovie, movie.type == .series {
-                            bottomAction(icon: "rectangle.stack", label: l10n.episodes) {
+                            bottomStackedAction(icon: "rectangle.stack", label: l10n.episodes) {
                                 showEpisodesSheet = true
+                            }
+                        } else {
+                            bottomStackedAction(icon: "bookmark", label: l10n.saveClip) {
+                                if let m = currentMovie {
+                                    if !store.isInList(m) { store.toggleList(m) }
+                                    showToast(store.language == .vi ? "Đã lưu vào Danh sách" : "Saved to My List")
+                                }
                             }
                         }
 
-                        bottomAction(icon: "captions.bubble", label: l10n.audioSubtitles) {
+                        bottomStackedAction(
+                            icon: "captions.bubble",
+                            label: store.language == .vi ? "Phụ đề" : "Audio & Sub"
+                        ) {
                             showAudioSubsSheet = true
                         }
 
                         if let next = nextRequest {
-                            bottomAction(icon: "forward.end", label: l10n.nextEpisode) {
+                            bottomStackedAction(icon: "forward.end", label: l10n.nextEpisode) {
                                 switchTo(next)
                             }
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .liquidGlassCapsule(tint: .white, tintOpacity: 0.10, darkBackdrop: 0.34, shadowRadius: 12)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 18)
             }
         }
     }
@@ -349,7 +399,7 @@ struct PlayerView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "lock.fill")
                     Text("\(l10n.screenLocked) • \(l10n.tapToUnlock)")
-                        .font(.subheadline.bold())
+                        .font(.lcSemiBold(13.5))
                 }
                 .foregroundColor(.black)
                 .padding(.horizontal, 18)
@@ -364,23 +414,31 @@ struct PlayerView: View {
     private func ratingCircle(icon: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: active ? "\(icon).fill" : icon)
-                .font(.system(size: 16))
-                .foregroundColor(active ? .lcRed : .white)
-                .liquidGlassCircle(size: 38, tint: active ? .lcRed : .white, tintOpacity: active ? 0.22 : 0.12, darkBackdrop: 0.32)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(active ? .white : .white.opacity(0.85))
+                .frame(width: 34, height: 34)
+                .background(active ? Color.lcRed : Color.white.opacity(0.10))
+                .clipShape(Circle())
+                .overlay(Circle().stroke(active ? Color.lcRed : Color.white.opacity(0.28), lineWidth: 1))
         }
-        .buttonStyle(LiquidGlassPressStyle())
+        .buttonStyle(.plain)
     }
 
-    private func bottomAction(icon: String, label: String, action: @escaping () -> Void) -> some View {
+    private func bottomStackedAction(icon: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            VStack(spacing: 5) {
                 Image(systemName: icon)
-                    .font(.system(size: 15))
+                    .font(.system(size: 18, weight: .regular))
+                    .frame(height: 20)
                 Text(label)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.lcMedium(10.5))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
-            .foregroundColor(.white)
+            .foregroundColor(.white.opacity(0.94))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -407,11 +465,11 @@ struct PlayerView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text("\(ep.shortCode) — \(ep.title)")
-                                        .font(.headline)
+                                        .font(.lcSemiBold(15))
                                         .foregroundColor(ep.id == currentRequest.episode?.id ? .lcRed : .white)
                                     Text(ep.duration)
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
+                                        .font(.lcRegular(12))
+                                        .foregroundColor(Color.lcMuted)
                                 }
                                 Spacer()
                                 if ep.id == currentRequest.episode?.id {
@@ -420,17 +478,19 @@ struct PlayerView: View {
                                 }
                             }
                         }
-                        .listRowBackground(Color.lcSurface)
+                        .listRowBackground(Color.black)
                     }
                 }
             }
+            .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(Color.lcBackground.ignoresSafeArea())
+            .background(Color.black.ignoresSafeArea())
             .navigationTitle(l10n.episodes)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(l10n.close) { showEpisodesSheet = false }
+                        .foregroundColor(.white)
                 }
             }
         }
@@ -458,12 +518,12 @@ struct PlayerView: View {
                                     }
                                 }
                             }
-                            .listRowBackground(Color.lcSurface)
+                            .listRowBackground(Color(hex: "141414"))
                         }
                     } else {
                         Text(l10n.originalDefault)
-                            .foregroundColor(.secondary)
-                            .listRowBackground(Color.lcSurface)
+                            .foregroundColor(Color.lcMuted)
+                            .listRowBackground(Color(hex: "141414"))
                     }
                 }
 
@@ -481,7 +541,7 @@ struct PlayerView: View {
                                 }
                             }
                         }
-                        .listRowBackground(Color.lcSurface)
+                        .listRowBackground(Color(hex: "141414"))
 
                         ForEach(group.options, id: \.displayName) { option in
                             Button {
@@ -496,22 +556,23 @@ struct PlayerView: View {
                                     }
                                 }
                             }
-                            .listRowBackground(Color.lcSurface)
+                            .listRowBackground(Color(hex: "141414"))
                         }
                     } else {
                         Text(l10n.off)
-                            .foregroundColor(.secondary)
-                            .listRowBackground(Color.lcSurface)
+                            .foregroundColor(Color.lcMuted)
+                            .listRowBackground(Color(hex: "141414"))
                     }
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Color.lcBackground.ignoresSafeArea())
+            .background(Color.black.ignoresSafeArea())
             .navigationTitle(l10n.audioSubtitles)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(l10n.close) { showAudioSubsSheet = false }
+                        .foregroundColor(.white)
                 }
             }
         }
@@ -570,18 +631,6 @@ struct PlayerView: View {
         let target = max(0, min(duration > 1 ? duration : currentTime + delta, currentTime + delta))
         currentTime = target
         player.seek(to: CMTime(seconds: target, preferredTimescale: 600))
-    }
-
-    private func cycleSpeed() {
-        if let idx = rates.firstIndex(of: playbackRate) {
-            playbackRate = rates[(idx + 1) % rates.count]
-        } else {
-            playbackRate = 1.0
-        }
-        if isPlaying {
-            player.rate = playbackRate
-        }
-        showToast("\(store.l10n.speed): \(formatRate(playbackRate))")
     }
 
     private func saveProgressOnly() {

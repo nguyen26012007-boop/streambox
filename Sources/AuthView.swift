@@ -1,5 +1,7 @@
 import SwiftUI
 
+/// Màn hình Đăng nhập / Đăng ký chuẩn Netflix iOS 100%:
+/// Nền đen thuần #000000, chữ LYCUTE đỏ góc trái, ô nhập màu than #333333 bo 5pt, nút đỏ Netflix #E50914.
 struct AuthView: View {
     enum Mode {
         case login
@@ -16,11 +18,19 @@ struct AuthView: View {
 
     var body: some View {
         let l10n = store.l10n
-        ScrollView {
-            VStack(spacing: 22) {
-                // Thanh đổi ngôn ngữ nhanh góc trên phải
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                // Top Bar chuẩn Netflix Sign In
                 HStack {
+                    Text("LYCUTE")
+                        .font(.lcPosterTitle(28))
+                        .foregroundColor(.lcRed)
+                        .tracking(1.6)
+
                     Spacer()
+
                     Menu {
                         ForEach(AppLanguage.allCases) { lang in
                             Button {
@@ -39,128 +49,133 @@ struct AuthView: View {
                             Image(systemName: "globe")
                             Text(store.language.displayName)
                         }
-                        .font(.caption.bold())
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 12)
+                        .font(.lcSemiBold(12.5))
+                        .foregroundColor(.white.opacity(0.85))
+                        .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .liquidGlassCapsule(tint: .white, tintOpacity: 0.09, darkBackdrop: 0.4, shadowRadius: 6)
+                        .background(Color(hex: "1C1C1C"))
+                        .cornerRadius(4)
                     }
                 }
+                .padding(.horizontal, 20)
                 .padding(.top, 12)
 
-                VStack(spacing: 12) {
-                    LyCuteBrandIcon(icon: store.appIcon, size: 74)
-                        .shadow(color: Color.lcRed.opacity(0.4), radius: 14, x: 0, y: 6)
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(mode == .login ? l10n.loginTab : l10n.registerTab)
+                                .font(.lcBold(28))
+                                .foregroundColor(.white)
+                            Text(mode == .login ? l10n.loginSubtitle : l10n.registerSubtitle)
+                                .font(.lcRegular(13.5))
+                                .foregroundColor(Color.lcMuted)
+                        }
+                        .padding(.top, 44)
 
-                    Text("LYCUTE")
-                        .font(.system(size: 34, weight: .black))
-                        .foregroundColor(.lcRed)
-                        .tracking(3)
+                        VStack(spacing: 14) {
+                            TextField(l10n.usernamePlaceholder, text: $username)
+                                .font(.lcRegular(15.5))
+                                .foregroundColor(.white)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .padding(.horizontal, 16)
+                                .frame(height: 54)
+                                .background(Color(hex: "333333"))
+                                .cornerRadius(5)
 
-                    Text(mode == .login ? l10n.loginSubtitle : l10n.registerSubtitle)
-                        .font(.subheadline)
-                        .foregroundColor(.white.opacity(0.7))
-                        .multilineTextAlignment(.center)
-                }
-                .padding(.top, 14)
-
-                Picker("", selection: $mode) {
-                    Text(l10n.loginTab).tag(Mode.login)
-                    Text(l10n.registerTab).tag(Mode.register)
-                }
-                .pickerStyle(.segmented)
-                .onChange(of: mode) { _ in
-                    statusMessage = nil
-                }
-
-                VStack(spacing: 14) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(l10n.usernameLabel)
-                            .font(.caption.bold())
-                            .foregroundColor(.white.opacity(0.65))
-                        TextField(l10n.usernamePlaceholder, text: $username)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .padding(13)
-                            .background(Color.lcSurface)
-                            .cornerRadius(10)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10)
-                                    .stroke(Color.white.opacity(0.12), lineWidth: 0.8)
-                            )
-                    }
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(l10n.passwordLabel)
-                            .font(.caption.bold())
-                            .foregroundColor(.white.opacity(0.65))
-                        HStack {
-                            if showPassword {
-                                TextField(l10n.passwordPlaceholder, text: $password)
-                                    .textInputAutocapitalization(.never)
-                                    .autocorrectionDisabled()
-                            } else {
-                                SecureField(l10n.passwordPlaceholder, text: $password)
-                                    .textInputAutocapitalization(.never)
-                                    .autocorrectionDisabled()
+                            HStack {
+                                if showPassword {
+                                    TextField(l10n.passwordPlaceholder, text: $password)
+                                        .font(.lcRegular(15.5))
+                                        .foregroundColor(.white)
+                                        .textInputAutocapitalization(.never)
+                                        .autocorrectionDisabled()
+                                } else {
+                                    SecureField(l10n.passwordPlaceholder, text: $password)
+                                        .font(.lcRegular(15.5))
+                                        .foregroundColor(.white)
+                                        .textInputAutocapitalization(.never)
+                                        .autocorrectionDisabled()
+                                }
+                                Button {
+                                    showPassword.toggle()
+                                } label: {
+                                    Text(showPassword
+                                         ? (store.language == .vi ? "ẨN" : "HIDE")
+                                         : (store.language == .vi ? "HIỆN" : "SHOW"))
+                                        .font(.lcSemiBold(12))
+                                        .foregroundColor(Color(hex: "B3B3B3"))
+                                }
                             }
-                            Button {
-                                showPassword.toggle()
-                            } label: {
-                                Image(systemName: showPassword ? "eye.slash" : "eye")
-                                    .foregroundColor(.secondary)
+                            .padding(.horizontal, 16)
+                            .frame(height: 54)
+                            .background(Color(hex: "333333"))
+                            .cornerRadius(5)
+
+                            if mode == .register {
+                                HStack(alignment: .top, spacing: 8) {
+                                    Image(systemName: "checkmark.shield")
+                                        .foregroundColor(.orange)
+                                    Text(l10n.registerNote)
+                                        .font(.lcRegular(12.5))
+                                        .foregroundColor(Color.lcMuted)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
-                        .padding(13)
-                        .background(Color.lcSurface)
-                        .cornerRadius(10)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(Color.white.opacity(0.12), lineWidth: 0.8)
-                        )
-                    }
 
-                    if mode == .register {
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "checkmark.shield")
-                                .foregroundColor(.orange)
-                            Text(l10n.registerNote)
-                                .font(.caption)
-                                .foregroundColor(.white.opacity(0.7))
+                        if let msg = statusMessage {
+                            HStack(alignment: .top, spacing: 8) {
+                                Image(systemName: isSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                    .foregroundColor(isSuccess ? .green : .lcRed)
+                                Text(msg)
+                                    .font(.lcRegular(13))
+                                    .foregroundColor(isSuccess ? .green : .white)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(12)
+                            .background((isSuccess ? Color.green : Color.lcRed).opacity(0.18))
+                            .cornerRadius(5)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 2)
-                    }
-                }
 
-                if let msg = statusMessage {
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: isSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                            .foregroundColor(isSuccess ? .green : .lcRed)
-                        Text(msg)
-                            .font(.footnote)
-                            .foregroundColor(isSuccess ? .green : .white)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background((isSuccess ? Color.green : Color.lcRed).opacity(0.18))
-                    .cornerRadius(10)
-                }
+                        Button(action: submit) {
+                            Text(mode == .login ? l10n.loginTab : l10n.submitRegister)
+                                .font(.lcBold(16))
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 50)
+                                .background(Color.lcRed)
+                                .foregroundColor(.white)
+                                .cornerRadius(5)
+                        }
+                        .buttonStyle(LiquidGlassPressStyle())
+                        .padding(.top, 6)
 
-                Button(action: submit) {
-                    Text(mode == .login ? l10n.loginTab : l10n.submitRegister)
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(Color.lcRed)
-                        .foregroundColor(.white)
-                        .clipShape(Capsule())
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.15)) {
+                                mode = (mode == .login) ? .register : .login
+                                statusMessage = nil
+                            }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(mode == .login
+                                     ? (store.language == .vi ? "Bạn mới sử dụng LyCute?" : "New to LyCute?")
+                                     : (store.language == .vi ? "Đã có tài khoản?" : "Already have an account?"))
+                                    .foregroundColor(Color.lcMuted)
+                                Text(mode == .login ? l10n.registerTab : l10n.loginTab)
+                                    .foregroundColor(.white)
+                                    .font(.lcSemiBold(14))
+                            }
+                            .font(.lcRegular(14))
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 10)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 32)
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 32)
         }
-        .background(Color.lcBackground.ignoresSafeArea())
     }
 
     private func submit() {

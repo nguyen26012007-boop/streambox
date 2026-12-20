@@ -1,6 +1,8 @@
 import SwiftUI
 
-/// Tab Tìm kiếm — giống ảnh #4: thanh tìm kiếm bo tròn + nút Hủy + danh sách thumbnail ngang & nút Play tròn.
+/// Tab Tìm kiếm chuẩn Netflix iOS 100%:
+/// Nền đen thuần #000000, thanh tìm kiếm chữ nhật bo 6pt (#2B2B2B),
+/// Danh sách phim phẳng trực tiếp trên nền đen (thumbnail 16:9 góc 4pt + tiêu đề + nút Play vòng tròn trắng).
 struct SearchView: View {
     @EnvironmentObject var store: Store
     let onSelectMovie: (Movie) -> Void
@@ -25,121 +27,136 @@ struct SearchView: View {
 
     var body: some View {
         let l10n = store.l10n
-        VStack(alignment: .leading, spacing: 14) {
-            // Header
-            HStack {
-                Text(l10n.search)
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundColor(.white)
-                Spacer()
-                TopUtilityBarIcons(
-                    onOpenDownloads: onOpenDownloads,
-                    onOpenNotifications: onOpenNotifications,
-                    onOpenAdmin: onOpenAdmin
-                )
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+        ZStack {
+            Color.black.ignoresSafeArea()
 
-            // Thanh tìm kiếm bo tròn + nút Hủy
-            HStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 16))
-                        .foregroundColor(.white.opacity(0.6))
-                    TextField(l10n.searchPlaceholder, text: $query)
+            VStack(alignment: .leading, spacing: 14) {
+                // Header
+                HStack {
+                    Text(l10n.search)
+                        .font(.lcBold(22))
+                        .tracking(-0.3)
                         .foregroundColor(.white)
-                        .focused($searchFocused)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    if !query.isEmpty {
-                        Button {
-                            query = ""
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(.white.opacity(0.5))
+                    Spacer()
+                    TopUtilityBarIcons(
+                        onOpenDownloads: onOpenDownloads,
+                        onOpenNotifications: onOpenNotifications,
+                        onOpenAdmin: onOpenAdmin
+                    )
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+
+                // Thanh tìm kiếm chuẩn Netflix (#2B2B2B, bo góc 6pt)
+                HStack(spacing: 10) {
+                    HStack(spacing: 9) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 16))
+                            .foregroundColor(Color.lcMuted)
+                        TextField(l10n.searchPlaceholder, text: $query)
+                            .font(.lcRegular(14.5))
+                            .foregroundColor(.white)
+                            .focused($searchFocused)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if !query.isEmpty {
+                            Button {
+                                query = ""
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundColor(Color.lcMuted)
+                            }
                         }
                     }
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 11)
-                .liquidGlassCapsule(tint: .white, tintOpacity: 0.08, darkBackdrop: 0.44, shadowRadius: 6)
+                    .padding(.horizontal, 12)
+                    .frame(height: 40)
+                    .background(Color(hex: "2B2B2B"))
+                    .cornerRadius(6)
 
-                if searchFocused || !query.isEmpty {
-                    Button(l10n.cancel) {
-                        query = ""
-                        searchFocused = false
+                    if searchFocused || !query.isEmpty {
+                        Button(l10n.cancel) {
+                            query = ""
+                            searchFocused = false
+                        }
+                        .font(.lcMedium(14))
+                        .foregroundColor(.white)
                     }
-                    .font(.subheadline.weight(.medium))
-                    .foregroundColor(.white)
                 }
-            }
-            .padding(.horizontal, 16)
-
-            // Tiêu đề danh sách
-            Text(query.trimmingCharacters(in: .whitespaces).isEmpty ? l10n.recommendedTitles : l10n.searchResults)
-                .font(.system(size: 17, weight: .bold))
-                .foregroundColor(.white)
                 .padding(.horizontal, 16)
 
-            // Danh sách hàng ngang giống ảnh #4
-            ScrollView(showsIndicators: false) {
-                if results.isEmpty {
-                    VStack(spacing: 10) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.largeTitle)
-                            .foregroundColor(.secondary)
-                        Text(l10n.noResults)
-                            .foregroundColor(.secondary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 60)
-                } else {
-                    LazyVStack(spacing: 12) {
-                        ForEach(results) { movie in
-                            HStack(spacing: 14) {
-                                Button {
-                                    onSelectMovie(movie)
-                                } label: {
-                                    HStack(spacing: 14) {
-                                        LandscapeThumbView(
-                                            movie: movie,
-                                            width: 136,
-                                            height: 76,
-                                            showRecentlyAdded: movie.isRecentlyAdded
-                                        )
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text(movie.title)
-                                                .font(.system(size: 15, weight: .medium))
-                                                .foregroundColor(.white)
-                                                .multilineTextAlignment(.leading)
-                                                .lineLimit(2)
-                                            Text("\(movie.genre) • \(movie.infoSummary(l10n))")
-                                                .font(.caption)
-                                                .foregroundColor(.white.opacity(0.55))
-                                        }
-                                        Spacer()
-                                    }
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
+                // Tiêu đề danh sách
+                Text(query.trimmingCharacters(in: .whitespaces).isEmpty ? l10n.recommendedTitles : l10n.searchResults)
+                    .font(.lcBold(17.5))
+                    .tracking(-0.2)
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 2)
 
-                                Button {
-                                    onPlayMovie(movie)
-                                } label: {
-                                    Image(systemName: "play.circle")
-                                        .font(.system(size: 32, weight: .light))
-                                        .foregroundColor(.white)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            .padding(.horizontal, 16)
+                // Danh sách phẳng tràn viền chuẩn Netflix
+                ScrollView(showsIndicators: false) {
+                    if results.isEmpty {
+                        VStack(spacing: 10) {
+                            Image(systemName: "magnifyingglass")
+                                .font(.largeTitle)
+                                .foregroundColor(Color.lcMuted)
+                            Text(l10n.noResults)
+                                .font(.lcRegular(14.5))
+                                .foregroundColor(Color.lcMuted)
                         }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 60)
+                    } else {
+                        LazyVStack(spacing: 12) {
+                            ForEach(results) { movie in
+                                HStack(spacing: 12) {
+                                    Button {
+                                        onSelectMovie(movie)
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            LandscapeThumbView(
+                                                movie: movie,
+                                                width: 138,
+                                                height: 78,
+                                                showRecentlyAdded: movie.isRecentlyAdded
+                                            )
+                                            VStack(alignment: .leading, spacing: 3) {
+                                                Text(movie.title)
+                                                    .font(.lcSemiBold(14.5))
+                                                    .foregroundColor(.white)
+                                                    .multilineTextAlignment(.leading)
+                                                    .lineLimit(2)
+                                                Text(movie.genre)
+                                                    .font(.lcRegular(12))
+                                                    .foregroundColor(Color.lcMuted)
+                                            }
+                                            Spacer()
+                                        }
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+
+                                    Button {
+                                        onPlayMovie(movie)
+                                    } label: {
+                                        ZStack {
+                                            Circle()
+                                                .stroke(Color.white, lineWidth: 1.5)
+                                                .frame(width: 34, height: 34)
+                                            Image(systemName: "play.fill")
+                                                .font(.system(size: 13))
+                                                .foregroundColor(.white)
+                                                .offset(x: 1)
+                                        }
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                                .padding(.horizontal, 16)
+                            }
+                        }
+                        .padding(.bottom, 96)
                     }
-                    .padding(.bottom, 108)
                 }
             }
         }
-        .background(Color.lcBackground.ignoresSafeArea())
     }
 }

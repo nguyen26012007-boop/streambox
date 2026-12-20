@@ -96,6 +96,9 @@ struct L10n {
     var tabCollection: String { t("Bộ sưu tập", "Collection") }
     var tabSimilar: String { t("Nội dung tương tự", "More Like This") }
     var tabTrailers: String { t("Trailer", "Trailers & More") }
+    var watchTrailer: String { t("Xem Trailer", "Watch Trailer") }
+    var youtubeTrailer: String { t("Trailer YouTube", "YouTube Trailer") }
+    var noTrailerYet: String { t("Phim này chưa có trailer. Admin có thể thêm link YouTube trong phần Sửa phim.", "No trailer yet. Admin can add a YouTube link in Edit Title.") }
     func seasonLabel(_ n: Int) -> String { t("Phần \(n)", "Season \(n)") }
     func seasonsCount(_ n: Int) -> String { t("\(n) phần", n == 1 ? "1 Season" : "\(n) Seasons") }
     func episodesCount(_ n: Int) -> String { t("\(n) tập", n == 1 ? "1 Episode" : "\(n) Episodes") }

@@ -12,6 +12,7 @@ struct LyCuteApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(store)
+                .environment(\.font, .lcRegular(14.5))
                 .preferredColorScheme(.dark)
         }
     }
@@ -22,6 +23,7 @@ struct RootView: View {
     @State private var selectedTab: MainTab = .home
     @State private var selectedMovie: SelectedMovieID?
     @State private var directPlayback: PlaybackRequest?
+    @State private var directYouTubeTrailer: TrailerPlaybackRequest?
     @State private var showProfileSettings = false
     @State private var showDownloads = false
     @State private var showNotifications = false
@@ -41,6 +43,7 @@ struct RootView: View {
                             HomeView(
                                 onSelectMovie: openDetail,
                                 onPlayMovie: playDirectly,
+                                onPlayTrailer: playTrailerDirectly,
                                 onOpenDownloads: { showDownloads = true },
                                 onOpenNotifications: { showNotifications = true },
                                 onOpenAdmin: { showAdminPanel = true }
@@ -48,7 +51,8 @@ struct RootView: View {
                         case .clips:
                             ClipsView(
                                 onSelectMovie: openDetail,
-                                onPlayMovie: playDirectly
+                                onPlayMovie: playDirectly,
+                                onPlayTrailer: playTrailerDirectly
                             )
                         case .search:
                             SearchView(
@@ -120,6 +124,12 @@ struct RootView: View {
                             }
                     }
                 }
+                .background(
+                    Color.clear
+                        .fullScreenCover(item: $directYouTubeTrailer) { req in
+                            YouTubeTrailerSheetView(request: req)
+                        }
+                )
                 .fullScreenCover(item: $directPlayback) { req in
                     PlayerView(initialRequest: req)
                 }
@@ -134,8 +144,29 @@ struct RootView: View {
     private func playDirectly(_ movie: Movie) {
         if let req = store.resumeRequest(for: movie) {
             directPlayback = req
+        } else if movie.youtubeTrailerID != nil {
+            playTrailerDirectly(movie)
         } else {
             openDetail(movie)
+        }
+    }
+
+    private func playTrailerDirectly(_ movie: Movie) {
+        store.markTrailerWatched(movie)
+        guard let req = store.trailerRequest(for: movie) else {
+            playDirectly(movie)
+            return
+        }
+        if req.youtubeVideoID != nil {
+            directYouTubeTrailer = req
+        } else if let directURL = req.directStreamURL {
+            directPlayback = PlaybackRequest(
+                movieId: movie.id,
+                movieTitle: "\(movie.title) • Trailer",
+                episode: nil,
+                streamURL: directURL,
+                totalDurationMinutes: 3
+            )
         }
     }
 }

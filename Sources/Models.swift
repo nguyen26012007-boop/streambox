@@ -176,7 +176,13 @@ struct Episode: Identifiable, Codable, Hashable {
     var durationMinutes: Int
     var overview: String
     var videoURLString: String
+    var localVideoFilename: String
     var thumbnailURLString: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, season, number, title, duration, durationMinutes
+        case overview, videoURLString, localVideoFilename, thumbnailURLString
+    }
 
     init(
         id: UUID = UUID(),
@@ -186,7 +192,8 @@ struct Episode: Identifiable, Codable, Hashable {
         duration: String = "45p",
         durationMinutes: Int = 45,
         overview: String = "",
-        videoURLString: String,
+        videoURLString: String = "",
+        localVideoFilename: String = "",
         thumbnailURLString: String = ""
     ) {
         self.id = id
@@ -197,13 +204,35 @@ struct Episode: Identifiable, Codable, Hashable {
         self.durationMinutes = max(1, durationMinutes)
         self.overview = overview
         self.videoURLString = videoURLString
+        self.localVideoFilename = localVideoFilename
         self.thumbnailURLString = thumbnailURLString
     }
 
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        season = try c.decodeIfPresent(Int.self, forKey: .season) ?? 1
+        number = try c.decodeIfPresent(Int.self, forKey: .number) ?? 1
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        duration = try c.decodeIfPresent(String.self, forKey: .duration) ?? "45p"
+        durationMinutes = try c.decodeIfPresent(Int.self, forKey: .durationMinutes) ?? 45
+        overview = try c.decodeIfPresent(String.self, forKey: .overview) ?? ""
+        videoURLString = try c.decodeIfPresent(String.self, forKey: .videoURLString) ?? ""
+        localVideoFilename = try c.decodeIfPresent(String.self, forKey: .localVideoFilename) ?? ""
+        thumbnailURLString = try c.decodeIfPresent(String.self, forKey: .thumbnailURLString) ?? ""
+    }
+
     var videoURL: URL? {
+        if let local = LocalVideoStore.existingFileURL(filename: localVideoFilename) {
+            return local
+        }
         let trimmed = videoURLString.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         return URL(string: trimmed)
+    }
+
+    var isLocalVideo: Bool {
+        LocalVideoStore.existingFileURL(filename: localVideoFilename) != nil
     }
 
     var thumbnailURL: URL? {
@@ -232,14 +261,25 @@ struct Movie: Identifiable, Codable, Hashable {
     var creator: String
     var type: MovieType
     var videoURLString: String
+    var localVideoFilename: String
     var episodes: [Episode]
     var posterURLString: String
     var backdropURLString: String
+    var localPosterFilename: String
+    var localBannerFilename: String
+    var trailerURLString: String
     var colorHexes: [String]
     var isTop10: Bool
     var isRecentlyAdded: Bool
     var isOnlyOnLyCute: Bool
     var hasDolbyVision: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, tagline, year, rating, genre, tags, duration, durationMinutes
+        case overview, cast, creator, type, videoURLString, localVideoFilename, episodes
+        case posterURLString, backdropURLString, localPosterFilename, localBannerFilename
+        case trailerURLString, colorHexes, isTop10, isRecentlyAdded, isOnlyOnLyCute, hasDolbyVision
+    }
 
     init(
         id: UUID = UUID(),
@@ -256,9 +296,13 @@ struct Movie: Identifiable, Codable, Hashable {
         creator: String = "",
         type: MovieType = .single,
         videoURLString: String = "",
+        localVideoFilename: String = "",
         episodes: [Episode] = [],
         posterURLString: String = "",
         backdropURLString: String = "",
+        localPosterFilename: String = "",
+        localBannerFilename: String = "",
+        trailerURLString: String = "",
         colorHexes: [String] = ["E50914", "1A1A1A"],
         isTop10: Bool = false,
         isRecentlyAdded: Bool = false,
@@ -279,14 +323,48 @@ struct Movie: Identifiable, Codable, Hashable {
         self.creator = creator
         self.type = type
         self.videoURLString = videoURLString
+        self.localVideoFilename = localVideoFilename
         self.episodes = episodes
         self.posterURLString = posterURLString
         self.backdropURLString = backdropURLString
+        self.localPosterFilename = localPosterFilename
+        self.localBannerFilename = localBannerFilename
+        self.trailerURLString = trailerURLString
         self.colorHexes = colorHexes
         self.isTop10 = isTop10
         self.isRecentlyAdded = isRecentlyAdded
         self.isOnlyOnLyCute = isOnlyOnLyCute
         self.hasDolbyVision = hasDolbyVision
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        tagline = try c.decodeIfPresent(String.self, forKey: .tagline) ?? ""
+        year = try c.decodeIfPresent(Int.self, forKey: .year) ?? 2026
+        rating = try c.decodeIfPresent(String.self, forKey: .rating) ?? "T16"
+        genre = try c.decodeIfPresent(String.self, forKey: .genre) ?? ""
+        tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
+        duration = try c.decodeIfPresent(String.self, forKey: .duration) ?? "90p"
+        durationMinutes = try c.decodeIfPresent(Int.self, forKey: .durationMinutes) ?? 90
+        overview = try c.decodeIfPresent(String.self, forKey: .overview) ?? ""
+        cast = try c.decodeIfPresent(String.self, forKey: .cast) ?? ""
+        creator = try c.decodeIfPresent(String.self, forKey: .creator) ?? ""
+        type = try c.decodeIfPresent(MovieType.self, forKey: .type) ?? .single
+        videoURLString = try c.decodeIfPresent(String.self, forKey: .videoURLString) ?? ""
+        localVideoFilename = try c.decodeIfPresent(String.self, forKey: .localVideoFilename) ?? ""
+        episodes = try c.decodeIfPresent([Episode].self, forKey: .episodes) ?? []
+        posterURLString = try c.decodeIfPresent(String.self, forKey: .posterURLString) ?? ""
+        backdropURLString = try c.decodeIfPresent(String.self, forKey: .backdropURLString) ?? ""
+        localPosterFilename = try c.decodeIfPresent(String.self, forKey: .localPosterFilename) ?? ""
+        localBannerFilename = try c.decodeIfPresent(String.self, forKey: .localBannerFilename) ?? ""
+        trailerURLString = try c.decodeIfPresent(String.self, forKey: .trailerURLString) ?? ""
+        colorHexes = try c.decodeIfPresent([String].self, forKey: .colorHexes) ?? ["E50914", "1A1A1A"]
+        isTop10 = try c.decodeIfPresent(Bool.self, forKey: .isTop10) ?? false
+        isRecentlyAdded = try c.decodeIfPresent(Bool.self, forKey: .isRecentlyAdded) ?? false
+        isOnlyOnLyCute = try c.decodeIfPresent(Bool.self, forKey: .isOnlyOnLyCute) ?? false
+        hasDolbyVision = try c.decodeIfPresent(Bool.self, forKey: .hasDolbyVision) ?? true
     }
 
     var colors: [Color] {
@@ -296,20 +374,58 @@ struct Movie: Identifiable, Codable, Hashable {
 
     var posterURL: URL? {
         let trimmed = posterURLString.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return nil }
-        return URL(string: trimmed)
+        if !trimmed.isEmpty, let url = URL(string: trimmed) { return url }
+        if !backdropURLString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           let url = URL(string: backdropURLString.trimmingCharacters(in: .whitespacesAndNewlines)) {
+            return url
+        }
+        return youtubeThumbnailURL
     }
 
     var backdropURL: URL? {
         let trimmed = backdropURLString.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty, let url = URL(string: trimmed) { return url }
-        return posterURL
+        if let ytThumb = youtubeThumbnailURL { return ytThumb }
+        let pTrimmed = posterURLString.trimmingCharacters(in: .whitespacesAndNewlines)
+        return pTrimmed.isEmpty ? nil : URL(string: pTrimmed)
+    }
+
+    var effectivePosterLocalFile: String {
+        !localPosterFilename.isEmpty ? localPosterFilename : localBannerFilename
+    }
+
+    var effectiveBannerLocalFile: String {
+        !localBannerFilename.isEmpty ? localBannerFilename : localPosterFilename
+    }
+
+    var youtubeTrailerID: String? {
+        YouTubeHelper.extractVideoID(from: trailerURLString)
+    }
+
+    var youtubeThumbnailURL: URL? {
+        youtubeTrailerID.flatMap { YouTubeHelper.thumbnailURL(videoID: $0) }
+    }
+
+    var hasTrailer: Bool {
+        let trimmed = trailerURLString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        return youtubeTrailerID != nil || URL(string: trimmed) != nil
     }
 
     var singleVideoURL: URL? {
+        if let local = LocalVideoStore.existingFileURL(filename: localVideoFilename) {
+            return local
+        }
         let trimmed = videoURLString.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         return URL(string: trimmed)
+    }
+
+    var hasLocalVideo: Bool {
+        if type == .single {
+            return LocalVideoStore.existingFileURL(filename: localVideoFilename) != nil
+        }
+        return episodes.contains { $0.isLocalVideo }
     }
 
     var sortedEpisodes: [Episode] {
@@ -399,6 +515,8 @@ extension Color {
 
     static let lcRed = Color(hex: "E50914")
     static let lcBackground = Color(hex: "000000")
-    static let lcSurface = Color(hex: "1A1A1A")
-    static let lcCard = Color(hex: "222222")
+    static let lcSurface = Color(hex: "141414")
+    static let lcCard = Color(hex: "1F1F1F")
+    static let lcCharcoal = Color(hex: "2B2B2B")
+    static let lcMuted = Color(hex: "8C8C8C")
 }

@@ -7,7 +7,7 @@ enum MainTab: Int, CaseIterable {
     case myLyCute
 }
 
-// MARK: - Brand Logo & Avatar
+// MARK: - Brand Logo & Netflix Mark
 
 struct LyCuteBrandIcon: View {
     let icon: AppIconOption
@@ -18,7 +18,19 @@ struct LyCuteBrandIcon: View {
             .resizable()
             .scaledToFill()
             .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.2, style: .continuous))
+    }
+}
+
+/// Biểu tượng chữ N đỏ chuẩn Netflix cho góc poster và dòng "N SERIES / N FILM".
+struct NetflixRibbonMark: View {
+    var size: CGFloat = 14
+
+    var body: some View {
+        Text("N")
+            .font(.system(size: size, weight: .black))
+            .foregroundColor(.lcRed)
+            .shadow(color: .black.opacity(0.75), radius: 2, x: 0, y: 1)
     }
 }
 
@@ -32,59 +44,65 @@ struct ProfileAvatarView: View {
             LinearGradient(colors: preset.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
             Image(systemName: preset.symbol)
                 .font(.system(size: size * 0.46, weight: .semibold))
-                .foregroundColor(.white.opacity(0.92))
+                .foregroundColor(.white.opacity(0.95))
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius ?? (size * 0.2), style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: cornerRadius ?? (size * 0.2), style: .continuous)
-                .stroke(Color.white.opacity(0.18), lineWidth: 0.7)
-        )
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius ?? (size * 0.14), style: .continuous))
     }
 }
 
-// MARK: - Floating Glass Pill Tab Bar (giống thanh tab kính nổi Netflix iOS)
+// MARK: - Authentic Netflix iOS Docked Bottom Tab Bar
 
 struct FloatingGlassTabBar: View {
     @EnvironmentObject var store: Store
     @Binding var selectedTab: MainTab
-    @Namespace private var glassLensNamespace
 
     var body: some View {
         let l10n = store.l10n
-        HStack(spacing: 4) {
-            tabButton(tab: .home, title: l10n.home) {
-                Image(systemName: selectedTab == .home ? "house.fill" : "house")
-                    .font(.system(size: 19, weight: .medium))
-            }
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(Color.white.opacity(0.09))
+                .frame(height: 0.5)
 
-            tabButton(tab: .clips, title: l10n.clips) {
-                Image(systemName: selectedTab == .clips ? "play.rectangle.on.rectangle.fill" : "play.rectangle.on.rectangle")
-                    .font(.system(size: 19, weight: .medium))
-            }
+            HStack(spacing: 0) {
+                tabButton(tab: .home, title: l10n.home) {
+                    Image(systemName: selectedTab == .home ? "house.fill" : "house")
+                        .font(.system(size: 20, weight: .regular))
+                }
 
-            tabButton(tab: .search, title: l10n.search) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 19, weight: selectedTab == .search ? .bold : .medium))
-            }
+                tabButton(tab: .clips, title: l10n.clips) {
+                    Image(systemName: selectedTab == .clips ? "play.rectangle.on.rectangle.fill" : "play.rectangle.on.rectangle")
+                        .font(.system(size: 20, weight: .regular))
+                }
 
-            tabButton(tab: .myLyCute, title: l10n.myLyCute) {
-                ProfileAvatarView(
-                    preset: store.currentUser?.avatar ?? .noir,
-                    size: 22,
-                    cornerRadius: 4
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 4)
-                        .stroke(selectedTab == .myLyCute ? Color.white : Color.clear, lineWidth: 1.5)
-                )
+                tabButton(tab: .search, title: l10n.search) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 20, weight: selectedTab == .search ? .semibold : .regular))
+                }
+
+                tabButton(tab: .myLyCute, title: l10n.myLyCute) {
+                    ProfileAvatarView(
+                        preset: store.currentUser?.avatar ?? .noir,
+                        size: 22,
+                        cornerRadius: 4
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .stroke(selectedTab == .myLyCute ? Color.white : Color.clear, lineWidth: 1.5)
+                    )
+                }
             }
+            .padding(.top, 8)
+            .padding(.bottom, 6)
+            .padding(.horizontal, 6)
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 6)
-        .liquidGlassCapsule(tint: .white, tintOpacity: 0.11, darkBackdrop: 0.34, shadowRadius: 20)
-        .padding(.horizontal, 18)
-        .padding(.bottom, 6)
+        .background(
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial)
+                Color(hex: "121212").opacity(0.86)
+            }
+            .ignoresSafeArea(edges: .bottom)
+        )
     }
 
     private func tabButton<Icon: View>(
@@ -94,43 +112,24 @@ struct FloatingGlassTabBar: View {
     ) -> some View {
         let isSelected = selectedTab == tab
         return Button {
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
-                selectedTab = tab
-            }
+            selectedTab = tab
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 icon()
-                    .frame(height: 22)
+                    .frame(height: 23)
                 Text(title)
-                    .font(.system(size: 10, weight: isSelected ? .semibold : .regular))
+                    .font(isSelected ? .lcSemiBold(9.5) : .lcRegular(9.5))
                     .lineLimit(1)
             }
-            .foregroundColor(isSelected ? .white : .white.opacity(0.64))
+            .foregroundColor(isSelected ? .white : Color(hex: "8C8C8C"))
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 7)
-            .background {
-                if isSelected {
-                    Capsule(style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.white.opacity(0.28), Color.white.opacity(0.10)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        .overlay(
-                            Capsule(style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.32), lineWidth: 0.7)
-                        )
-                        .matchedGeometryEffect(id: "ActiveGlassLens", in: glassLensNamespace)
-                }
-            }
+            .contentShape(Rectangle())
         }
-        .buttonStyle(LiquidGlassPressStyle())
+        .buttonStyle(.plain)
     }
 }
 
-// MARK: - Top Utility Icons (Cast, Downloads, Bell, Admin)
+// MARK: - Authentic Netflix Top Utility Icons (Clean Bare Icons, No Glass Bubbles)
 
 struct TopUtilityBarIcons: View {
     @EnvironmentObject var store: Store
@@ -164,26 +163,28 @@ struct TopUtilityBarIcons: View {
                                 .padding(.vertical, 1)
                                 .background(Color.lcRed)
                                 .clipShape(Capsule())
-                                .offset(x: 7, y: -6)
+                                .offset(x: 6, y: -5)
                         }
                     }
                 }
+                .buttonStyle(.plain)
             }
 
             Image(systemName: "airplayvideo")
-                .font(.system(size: 19, weight: .medium))
+                .font(.system(size: 19, weight: .regular))
                 .foregroundColor(.white)
 
             Button(action: onOpenDownloads) {
                 Image(systemName: "arrow.down.to.line")
-                    .font(.system(size: 19, weight: .medium))
+                    .font(.system(size: 19, weight: .regular))
                     .foregroundColor(.white)
             }
+            .buttonStyle(.plain)
 
             Button(action: onOpenNotifications) {
                 ZStack(alignment: .topTrailing) {
                     Image(systemName: "bell")
-                        .font(.system(size: 19, weight: .medium))
+                        .font(.system(size: 19, weight: .regular))
                         .foregroundColor(.white)
                     if store.isAdmin && !store.pendingAccounts.isEmpty {
                         Circle()
@@ -193,37 +194,33 @@ struct TopUtilityBarIcons: View {
                     }
                 }
             }
+            .buttonStyle(.plain)
         }
     }
 }
 
-// MARK: - Poster Cards
+// MARK: - Netflix Poster Cards (Góc bo 4pt sắc nét, nhãn N & TOP 10 & Mới thêm đúng chuẩn Netflix)
 
 struct PosterView: View {
     @EnvironmentObject var store: Store
     let movie: Movie
-    var width: CGFloat = 114
-    var heightRatio: CGFloat = 1.48
+    var width: CGFloat = 110
+    var heightRatio: CGFloat = 1.46
     var showBadges: Bool = true
-    var cornerRadius: CGFloat = 6
+    var cornerRadius: CGFloat = 4
 
     var body: some View {
         let height = width * heightRatio
         ZStack {
             LinearGradient(colors: movie.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
 
-            if let url = movie.posterURL {
-                AsyncImage(url: url) { phase in
-                    if case .success(let image) = phase {
-                        image
-                            .resizable()
-                            .scaledToFill()
-                    }
-                }
-            }
+            SmartArtworkImage(
+                localFilename: movie.effectivePosterLocalFile,
+                remoteURL: movie.posterURL
+            )
 
             LinearGradient(
-                colors: [.black.opacity(0.08), .clear, .black.opacity(0.84)],
+                colors: [.black.opacity(0.08), .clear, .black.opacity(0.88)],
                 startPoint: .top,
                 endPoint: .bottom
             )
@@ -231,46 +228,51 @@ struct PosterView: View {
             VStack(spacing: 0) {
                 if showBadges {
                     HStack(alignment: .top) {
+                        if movie.isOnlyOnLyCute {
+                            NetflixRibbonMark(size: width > 140 ? 19 : 14)
+                                .padding(.leading, 6)
+                                .padding(.top, 4)
+                        }
+                        Spacer()
                         if movie.isTop10 {
                             VStack(spacing: -2) {
                                 Text("TOP")
                                     .font(.system(size: 7, weight: .black))
                                 Text("10")
-                                    .font(.system(size: 10, weight: .black))
+                                    .font(.system(size: 10.5, weight: .black))
                             }
                             .foregroundColor(.white)
-                            .padding(.horizontal, 4)
+                            .padding(.horizontal, 4.5)
                             .padding(.vertical, 3)
                             .background(Color.lcRed)
-                            .cornerRadius(3)
+                            .cornerRadius(2)
                         }
-                        Spacer()
                     }
-                    .padding(6)
                 }
 
                 Spacer()
 
-                VStack(spacing: 5) {
+                VStack(spacing: 0) {
                     Text(movie.title.uppercased())
-                        .font(.system(size: width > 140 ? 18 : 12, weight: .black))
+                        .font(.lcPosterTitle(width > 140 ? 22 : 14.5))
+                        .tracking(0.3)
                         .foregroundColor(.white)
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
-                        .shadow(color: .black.opacity(0.8), radius: 3, x: 0, y: 1)
+                        .shadow(color: .black.opacity(0.95), radius: 4, x: 0, y: 1)
                         .padding(.horizontal, 6)
+                        .padding(.bottom, (showBadges && movie.isRecentlyAdded) ? 6 : 8)
 
                     if showBadges && movie.isRecentlyAdded {
                         Text(store.l10n.recentlyAdded)
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.lcBold(8.5))
                             .foregroundColor(.white)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2.5)
                             .background(Color.lcRed)
-                            .cornerRadius(3)
+                            .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
                     }
                 }
-                .padding(.bottom, 8)
             }
         }
         .frame(width: width, height: height)
@@ -278,13 +280,54 @@ struct PosterView: View {
     }
 }
 
+// MARK: - Netflix Top 10 Ranked Card (Số khổng lồ viền xám chồng mép trái poster)
+
+struct Top10PosterCard: View {
+    let rank: Int
+    let movie: Movie
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            ZStack(alignment: .bottomLeading) {
+                // Số thứ hạng lớn chuẩn Netflix
+                ZStack {
+                    Text("\(rank)")
+                        .font(.system(size: 98, weight: .black, design: .rounded))
+                        .foregroundColor(Color(hex: "141414"))
+                    Text("\(rank)")
+                        .font(.system(size: 98, weight: .black, design: .rounded))
+                        .foregroundColor(.clear)
+                        .overlay(
+                            Text("\(rank)")
+                                .font(.system(size: 98, weight: .black, design: .rounded))
+                                .foregroundColor(Color.white.opacity(0.65))
+                                .mask(
+                                    Text("\(rank)")
+                                        .font(.system(size: 98, weight: .black, design: .rounded))
+                                )
+                        )
+                }
+                .shadow(color: .black.opacity(0.9), radius: 2, x: 2, y: 0)
+                .offset(x: rank >= 10 ? -6 : 2, y: 14)
+
+                PosterView(movie: movie, width: 106, heightRatio: 1.46, showBadges: true, cornerRadius: 4)
+                    .padding(.leading, rank >= 10 ? 44 : 36)
+            }
+            .frame(height: 158, alignment: .bottom)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 struct LandscapeThumbView: View {
     let movie: Movie
     var imageURL: URL? = nil
-    var width: CGFloat = 132
-    var height: CGFloat = 74
+    var width: CGFloat = 136
+    var height: CGFloat = 76
     var showRecentlyAdded: Bool = false
     var showPlayCenter: Bool = false
+    var progress: Double? = nil
 
     @EnvironmentObject var store: Store
 
@@ -292,56 +335,65 @@ struct LandscapeThumbView: View {
         ZStack {
             LinearGradient(colors: movie.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
 
-            if let url = imageURL ?? movie.backdropURL {
-                AsyncImage(url: url) { phase in
-                    if case .success(let image) = phase {
-                        image
-                            .resizable()
-                            .scaledToFill()
-                    }
-                }
-            }
+            SmartArtworkImage(
+                localFilename: imageURL == nil ? movie.effectiveBannerLocalFile : "",
+                remoteURL: imageURL ?? movie.backdropURL
+            )
 
             LinearGradient(
-                colors: [.black.opacity(0.1), .black.opacity(0.55)],
+                colors: [.black.opacity(0.08), .black.opacity(0.5)],
                 startPoint: .top,
                 endPoint: .bottom
             )
 
             if showPlayCenter {
-                Image(systemName: "play.fill")
-                    .font(.system(size: 13))
-                    .foregroundColor(.white)
-                    .offset(x: 1)
-                    .liquidGlassCircle(size: 36, tint: .white, tintOpacity: 0.14, darkBackdrop: 0.30)
-            } else {
+                ZStack {
+                    Circle()
+                        .fill(Color.black.opacity(0.55))
+                        .frame(width: 34, height: 34)
+                    Circle()
+                        .stroke(Color.white, lineWidth: 1.4)
+                        .frame(width: 34, height: 34)
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 13))
+                        .foregroundColor(.white)
+                        .offset(x: 1)
+                }
+            } else if showRecentlyAdded {
                 VStack {
                     Spacer()
-                    Text(movie.title.uppercased())
-                        .font(.system(size: 11, weight: .black))
+                    Text(store.l10n.recentlyAdded)
+                        .font(.lcBold(8))
                         .foregroundColor(.white)
-                        .lineLimit(1)
-                        .padding(.horizontal, 6)
-                        .padding(.bottom, showRecentlyAdded ? 2 : 6)
-                    if showRecentlyAdded {
-                        Text(store.l10n.recentlyAdded)
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.lcRed)
-                            .cornerRadius(2)
-                            .padding(.bottom, 4)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(Color.lcRed)
+                        .cornerRadius(2)
+                        .padding(.bottom, 4)
+                }
+            }
+
+            if let progress, progress > 0.01 {
+                VStack {
+                    Spacer()
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Rectangle().fill(Color.white.opacity(0.28))
+                            Rectangle()
+                                .fill(Color.lcRed)
+                                .frame(width: geo.size.width * min(1, max(0.05, progress)))
+                        }
                     }
+                    .frame(height: 2.5)
                 }
             }
         }
         .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
     }
 }
 
-// MARK: - Continue Watching Card (giống hệt ảnh #5 và #7: nút Play giữa, thanh đỏ, chân card i | ⋮)
+// MARK: - Authentic Netflix Continue Watching Card (Góc bo 4pt, Play vòng tròn trắng, thanh đỏ, chân #191919 i | ⋮)
 
 struct ContinueWatchingCard: View {
     @EnvironmentObject var store: Store
@@ -357,20 +409,27 @@ struct ContinueWatchingCard: View {
         VStack(spacing: 0) {
             Button(action: onPlay) {
                 ZStack(alignment: .bottom) {
-                    PosterView(movie: movie, width: 116, heightRatio: 1.38, showBadges: false, cornerRadius: 0)
+                    PosterView(movie: movie, width: 112, heightRatio: 1.40, showBadges: false, cornerRadius: 0)
 
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 20))
-                        .foregroundColor(.white)
-                        .offset(x: 2)
-                        .liquidGlassCircle(size: 50, tint: .white, tintOpacity: 0.14, darkBackdrop: 0.32)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ZStack {
+                        Circle()
+                            .fill(Color.black.opacity(0.55))
+                            .frame(width: 50, height: 50)
+                        Circle()
+                            .stroke(Color.white, lineWidth: 1.8)
+                            .frame(width: 50, height: 50)
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 20))
+                            .foregroundColor(.white)
+                            .offset(x: 2)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                     VStack(spacing: 0) {
                         Spacer()
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
-                                Rectangle().fill(Color.white.opacity(0.28))
+                                Rectangle().fill(Color(hex: "4D4D4D"))
                                 Rectangle()
                                     .fill(Color.lcRed)
                                     .frame(width: geo.size.width * fraction)
@@ -379,7 +438,7 @@ struct ContinueWatchingCard: View {
                         .frame(height: 3)
                     }
                 }
-                .frame(width: 116, height: 160)
+                .frame(width: 112, height: 156)
                 .clipped()
             }
             .buttonStyle(.plain)
@@ -388,14 +447,10 @@ struct ContinueWatchingCard: View {
                 Button(action: onInfo) {
                     Image(systemName: "info.circle")
                         .font(.system(size: 18))
-                        .foregroundColor(.white.opacity(0.9))
+                        .foregroundColor(.white.opacity(0.88))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .buttonStyle(.plain)
-
-                Rectangle()
-                    .fill(Color.white.opacity(0.12))
-                    .frame(width: 0.7, height: 22)
 
                 Menu {
                     Button(action: onPlay) {
@@ -421,14 +476,14 @@ struct ContinueWatchingCard: View {
                     Image(systemName: "ellipsis")
                         .rotationEffect(.degrees(90))
                         .font(.system(size: 16))
-                        .foregroundColor(.white.opacity(0.9))
+                        .foregroundColor(.white.opacity(0.88))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .frame(width: 116, height: 38)
-            .background(Color(hex: "181818"))
+            .frame(width: 112, height: 38)
+            .background(Color(hex: "191919"))
         }
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
     }
 }
 
@@ -447,13 +502,14 @@ struct DownloadsSheetView: View {
                 if store.downloadedMovies.isEmpty {
                     VStack(spacing: 14) {
                         Image(systemName: "arrow.down.circle")
-                            .font(.system(size: 48))
-                            .foregroundColor(.secondary)
+                            .font(.system(size: 52))
+                            .foregroundColor(Color(hex: "555555"))
                         Text(l10n.downloads)
-                            .font(.title3.bold())
+                            .font(.lcBold(19))
+                            .foregroundColor(.white)
                         Text(l10n.noDownloadsYet)
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
+                            .font(.lcRegular(14))
+                            .foregroundColor(Color.lcMuted)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 32)
                     }
@@ -462,16 +518,18 @@ struct DownloadsSheetView: View {
                     List {
                         ForEach(store.downloadedMovies) { movie in
                             HStack(spacing: 12) {
-                                LandscapeThumbView(movie: movie, width: 112, height: 64, showPlayCenter: true)
+                                LandscapeThumbView(movie: movie, width: 116, height: 66, showPlayCenter: true)
                                     .onTapGesture {
                                         dismiss()
                                         onPlayMovie(movie)
                                     }
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(movie.title).font(.headline)
+                                    Text(movie.title)
+                                        .font(.lcSemiBold(15))
+                                        .foregroundColor(.white)
                                     Text("\(movie.rating) • \(movie.infoSummary(l10n))")
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
+                                        .font(.lcRegular(12))
+                                        .foregroundColor(Color.lcMuted)
                                 }
                                 .onTapGesture {
                                     dismiss()
@@ -482,22 +540,24 @@ struct DownloadsSheetView: View {
                                     store.toggleDownload(movie)
                                 } label: {
                                     Image(systemName: "trash")
-                                        .foregroundColor(.secondary)
+                                        .foregroundColor(Color.lcMuted)
                                 }
                                 .buttonStyle(.borderless)
                             }
-                            .listRowBackground(Color.lcSurface)
+                            .listRowBackground(Color.black)
                         }
                     }
+                    .listStyle(.plain)
                     .scrollContentBackground(.hidden)
                 }
             }
-            .background(Color.lcBackground.ignoresSafeArea())
+            .background(Color.black.ignoresSafeArea())
             .navigationTitle(l10n.downloads)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(l10n.done) { dismiss() }
+                        .foregroundColor(.white)
                 }
             }
         }
@@ -523,18 +583,18 @@ struct NotificationsSheetView: View {
                             HStack(spacing: 12) {
                                 Image(systemName: "person.badge.clock.fill")
                                     .font(.title2)
-                                    .foregroundColor(.orange)
+                                    .foregroundColor(.lcRed)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text("\(store.pendingAccounts.count) \(l10n.pendingApproval)")
-                                        .font(.headline)
+                                        .font(.lcSemiBold(15))
                                         .foregroundColor(.white)
                                     Text(store.pendingAccounts.map(\.username).joined(separator: ", "))
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
+                                        .font(.lcRegular(12))
+                                        .foregroundColor(Color.lcMuted)
                                 }
                             }
                         }
-                        .listRowBackground(Color.lcSurface)
+                        .listRowBackground(Color.black)
                     }
                 }
 
@@ -545,32 +605,34 @@ struct NotificationsSheetView: View {
                             onSelectMovie(movie)
                         } label: {
                             HStack(spacing: 12) {
-                                LandscapeThumbView(movie: movie, width: 100, height: 58)
+                                LandscapeThumbView(movie: movie, width: 108, height: 62)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(l10n.recentlyAdded)
-                                        .font(.caption2.bold())
+                                        .font(.lcBold(10))
                                         .foregroundColor(.lcRed)
                                     Text(movie.title)
-                                        .font(.subheadline.bold())
+                                        .font(.lcSemiBold(14.5))
                                         .foregroundColor(.white)
                                     Text(movie.tagline.isEmpty ? movie.genre : movie.tagline)
-                                        .font(.caption)
-                                        .foregroundColor(.secondary)
+                                        .font(.lcRegular(12))
+                                        .foregroundColor(Color.lcMuted)
                                         .lineLimit(1)
                                 }
                             }
                         }
-                        .listRowBackground(Color.lcSurface)
+                        .listRowBackground(Color.black)
                     }
                 }
             }
+            .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(Color.lcBackground.ignoresSafeArea())
+            .background(Color.black.ignoresSafeArea())
             .navigationTitle(l10n.notifications)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(l10n.done) { dismiss() }
+                        .foregroundColor(.white)
                 }
             }
         }
