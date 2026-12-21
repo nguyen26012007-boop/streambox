@@ -300,6 +300,7 @@ struct YouTubeTrailerSheetView: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @State private var swipeBackOffset: CGFloat = 0
 
     var body: some View {
         let isVi = store.language == .vi
@@ -307,28 +308,43 @@ struct YouTubeTrailerSheetView: View {
             Color.black.ignoresSafeArea()
 
             VStack(spacing: 0) {
+                // Thanh trên chuẩn xoay ngang: Nút X lớn 44x44 dễ bấm trong Safe Area + Tiêu đề căn giữa + Mở YouTube
                 HStack(spacing: 12) {
-                    Button {
-                        dismiss()
-                    } label: {
+                    Button(action: closeSheet) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 16, weight: .bold))
+                            .font(.system(size: 18, weight: .bold))
                             .foregroundColor(.white)
-                            .liquidGlassCircle(size: 36, tint: .white, tintOpacity: 0.12, darkBackdrop: 0.4)
+                            .frame(width: 44, height: 44)
+                            .background(Color.white.opacity(0.14))
+                            .overlay(Circle().stroke(Color.white.opacity(0.24), lineWidth: 1))
+                            .clipShape(Circle())
+                            .contentShape(Circle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(store.l10n.close)
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("TRAILER • YOUTUBE")
-                            .font(.system(size: 10, weight: .black))
-                            .tracking(1.4)
-                            .foregroundColor(.lcRed)
+                        HStack(spacing: 6) {
+                            Text("YOUTUBE")
+                                .font(.system(size: 9.5, weight: .black))
+                                .tracking(1.2)
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.lcRed)
+                                .cornerRadius(3)
+                            Text(isVi ? "CHÍNH CHỦ" : "OFFICIAL")
+                                .font(.system(size: 9.5, weight: .bold))
+                                .tracking(1.0)
+                                .foregroundColor(.white.opacity(0.7))
+                        }
                         Text(request.movieTitle)
-                            .font(.subheadline.bold())
+                            .font(.lcBold(14.5))
                             .foregroundColor(.white)
                             .lineLimit(1)
                     }
 
-                    Spacer()
+                    Spacer(minLength: 10)
 
                     if let ytID = request.youtubeVideoID, let watchURL = YouTubeHelper.watchURL(videoID: ytID) {
                         Button {
@@ -338,32 +354,113 @@ struct YouTubeTrailerSheetView: View {
                                 Image(systemName: "arrow.up.right.square")
                                 Text("YouTube")
                             }
-                            .font(.caption.bold())
+                            .font(.lcBold(12))
                             .foregroundColor(.white)
                             .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .liquidGlassCapsule(tint: .lcRed, tintOpacity: 0.25, darkBackdrop: 0.4, shadowRadius: 6)
+                            .padding(.vertical, 8)
+                            .background(Color(hex: "262626"))
+                            .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 1))
+                            .clipShape(Capsule())
+                            .contentShape(Capsule())
                         }
+                        .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 14)
-                .padding(.bottom, 12)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 8)
+                .background(Color.black.opacity(0.92))
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Color.white.opacity(0.10)).frame(height: 1)
+                }
+                .zIndex(20)
 
-                if let ytID = request.youtubeVideoID {
-                    YouTubeEmbedWebView(videoID: ytID)
+                ZStack(alignment: .leading) {
+                    if let ytID = request.youtubeVideoID {
+                        YouTubeEmbedWebView(videoID: ytID)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Color.black)
+                    } else {
+                        VStack(spacing: 12) {
+                            Image(systemName: "exclamationmark.triangle")
+                                .font(.largeTitle)
+                                .foregroundColor(.orange)
+                            Text(isVi ? "Link trailer YouTube không hợp lệ." : "Invalid YouTube trailer URL.")
+                                .foregroundColor(.secondary)
+                        }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    VStack(spacing: 12) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .font(.largeTitle)
-                            .foregroundColor(.orange)
-                        Text(isVi ? "Link trailer YouTube không hợp lệ." : "Invalid YouTube trailer URL.")
-                            .foregroundColor(.secondary)
                     }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                    // Dải bắt cử chỉ vuốt từ cạnh trái sang phải để thoát (không bị WKWebView nuốt thao tác)
+                    Color.clear
+                        .frame(width: 34)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .gesture(
+                            DragGesture(minimumDistance: 18, coordinateSpace: .local)
+                                .onChanged { value in
+                                    let dx = value.translation.width
+                                    let dy = abs(value.translation.height)
+                                    if dx > 0 && dx > dy * 1.2 {
+                                        swipeBackOffset = min(140, dx)
+                                    } else {
+                                        swipeBackOffset = 0
+                                    }
+                                }
+                                .onEnded { value in
+                                    let dx = value.translation.width
+                                    let dy = abs(value.translation.height)
+                                    let predicted = value.predictedEndTranslation.width
+                                    if dx > dy * 1.1 && (dx >= 70 || predicted >= 130) {
+                                        swipeBackOffset = 0
+                                        closeSheet()
+                                    } else {
+                                        withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                            swipeBackOffset = 0
+                                        }
+                                    }
+                                }
+                        )
                 }
             }
+
+            if swipeBackOffset > 8 {
+                VStack {
+                    Spacer()
+                    HStack {
+                        HStack(spacing: 6) {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 16, weight: .bold))
+                            Text(isVi ? "Thoát" : "Exit")
+                                .font(.lcBold(12.5))
+                        }
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(swipeBackOffset >= 70 ? Color.lcRed : Color.black.opacity(0.75))
+                        .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 1))
+                        .clipShape(Capsule())
+                        .padding(.leading, min(28, 10 + swipeBackOffset * 0.22))
+                        Spacer()
+                    }
+                    Spacer()
+                }
+                .allowsHitTesting(false)
+                .zIndex(30)
+            }
         }
+        .offset(x: swipeBackOffset * 0.32)
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
+        .onAppear {
+            OrientationManager.enterLandscapePlayer()
+        }
+        .onDisappear {
+            OrientationManager.exitToPortrait()
+        }
+    }
+
+    private func closeSheet() {
+        OrientationManager.exitToPortrait()
+        dismiss()
     }
 }

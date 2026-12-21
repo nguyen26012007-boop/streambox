@@ -6,14 +6,29 @@ struct SelectedMovieID: Identifiable {
 
 @main
 struct LyCuteApp: App {
+    @UIApplicationDelegateAdaptor(LyCuteAppDelegate.self) private var appDelegate
     @StateObject private var store = Store()
+    @State private var showLaunchIntro = true
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environmentObject(store)
-                .environment(\.font, .lcRegular(14.5))
-                .preferredColorScheme(.dark)
+            ZStack {
+                RootView()
+                    .environmentObject(store)
+                    .environment(\.font, .lcRegular(14.5))
+                    .preferredColorScheme(.dark)
+
+                if showLaunchIntro {
+                    IntroSplashView {
+                        showLaunchIntro = false
+                    }
+                    .transition(.opacity)
+                    .zIndex(999)
+                }
+            }
+            .onAppear {
+                OrientationManager.exitToPortrait()
+            }
         }
     }
 }
@@ -143,6 +158,7 @@ struct RootView: View {
 
     private func playDirectly(_ movie: Movie) {
         if let req = store.resumeRequest(for: movie) {
+            OrientationManager.enterLandscapePlayer()
             directPlayback = req
         } else if movie.youtubeTrailerID != nil {
             playTrailerDirectly(movie)
@@ -157,6 +173,7 @@ struct RootView: View {
             playDirectly(movie)
             return
         }
+        OrientationManager.enterLandscapePlayer()
         if req.youtubeVideoID != nil {
             directYouTubeTrailer = req
         } else if let directURL = req.directStreamURL {

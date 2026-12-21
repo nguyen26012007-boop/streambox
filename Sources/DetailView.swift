@@ -69,6 +69,7 @@ struct DetailView: View {
     }
 
     private func onPlayRequest(_ req: PlaybackRequest) {
+        OrientationManager.enterLandscapePlayer()
         activePlayback = req
     }
 
@@ -76,10 +77,12 @@ struct DetailView: View {
         store.markTrailerWatched(movie)
         guard let req = store.trailerRequest(for: movie) else {
             if let fallback = store.resumeRequest(for: movie) {
+                OrientationManager.enterLandscapePlayer()
                 activePlayback = fallback
             }
             return
         }
+        OrientationManager.enterLandscapePlayer()
         if req.youtubeVideoID != nil {
             activeYouTubeTrailer = req
         } else if let directURL = req.directStreamURL {
@@ -375,6 +378,16 @@ struct DetailView: View {
         } message: {
             Text("\(movie.infoSummary(l10n)) • \(movie.rating) • \(movie.genre)")
         }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 24, coordinateSpace: .local)
+                .onEnded { value in
+                    let dx = value.translation.width
+                    let dy = abs(value.translation.height)
+                    if value.startLocation.x < 70 && dx > 85 && dx > dy * 1.4 {
+                        dismiss()
+                    }
+                }
+        )
     }
 
     // MARK: - Preview Header 16:9
@@ -405,10 +418,12 @@ struct DetailView: View {
                         Image(systemName: "xmark")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundColor(.white)
-                            .frame(width: 32, height: 32)
+                            .frame(width: 36, height: 36)
                             .background(Color.black.opacity(0.68))
                             .clipShape(Circle())
+                            .contentShape(Circle())
                     }
+                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 10)
